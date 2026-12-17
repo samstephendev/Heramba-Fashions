@@ -25,6 +25,25 @@ if (!$customer) {
     exit;
 }
 
+// ── Reset login PIN (customer forgot it and asked on WhatsApp) ─────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reset_pin') {
+    csrf_verify();
+    $newPin = $userModel->adminResetPin($customerId, $adminId);
+    if ($newPin === null) {
+        Session::flash('error', 'Only customer accounts can have their PIN reset here.');
+    } else {
+        $_SESSION['hf_reset_pin'] = ['id' => $customerId, 'pin' => $newPin];
+    }
+    header('Location: ' . url('/admin/customer-detail.php?id=' . $customerId));
+    exit;
+}
+// Show a freshly reset PIN once, then forget it
+$resetPin = null;
+if (($_SESSION['hf_reset_pin']['id'] ?? 0) === $customerId) {
+    $resetPin = (string) $_SESSION['hf_reset_pin']['pin'];
+}
+unset($_SESSION['hf_reset_pin']);
+
 $pageTitle   = 'Customer: ' . $customer['full_name'];
 $topbarTitle = 'Customer Profile';
 
@@ -56,8 +75,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
                 <?= e($customer['full_name']) ?>
             </div>
             <div style="font-size:0.85rem;color:#666;margin:0.25rem 0 1rem;">
-                <?= e($customer['email']) ?><br>
-                📞 <?= e($customer['phone'] ?? 'No phone provided') ?>
+                📞 <?= e($customer['phone'] ?? 'No mobile number') ?>
             </div>
 
             <div style="display:flex;gap:0.5rem;margin-bottom:1.25rem;">
@@ -73,6 +91,28 @@ require_once APP_ROOT . '/includes/admin-header.php';
                 Joined: <strong><?= e(date('d M Y', strtotime($customer['created_at']))) ?></strong><br>
                 Last Login: <strong><?= !empty($customer['last_login_at']) ? e(date('d M Y, h:i A', strtotime($customer['last_login_at']))) : 'Never' ?></strong>
             </div>
+
+            <?php if ($customer['role'] === 'customer'): ?>
+            <div style="margin-top:1.25rem;border-top:1px solid #f0eaee;padding-top:1rem;">
+                <?php if ($resetPin !== null): ?>
+                    <?php $pinWa = $cleanPhone ? 'https://wa.me/' . (strlen($cleanPhone) === 10 ? '91' . $cleanPhone : $cleanPhone) . '?text=' . rawurlencode('Hello ' . $customer['full_name'] . '! Your new Heramba Fashion login PIN is ' . $resetPin . '. Log in with your mobile number and this PIN, then change it in My Account > Profile.') : null; ?>
+                    <div style="background:#fff8e6;border:1px solid #f0d9a0;border-radius:10px;padding:0.85rem;margin-bottom:0.75rem;font-size:0.88rem;">
+                        New temporary PIN: <strong style="font-size:1.3rem;letter-spacing:0.2em;color:var(--admin-maroon);"><?= e($resetPin) ?></strong><br>
+                        <span style="color:#777;">Shown only once. Send it to the customer.</span>
+                        <?php if ($pinWa): ?>
+                            <a href="<?= e($pinWa) ?>" target="_blank" rel="noopener" class="btn btn-sm" style="background:#25D366;color:#fff;width:100%;justify-content:center;margin-top:0.6rem;">💬 Send PIN on WhatsApp</a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <form method="POST" action="<?= e(url('/admin/customer-detail.php?id=' . $customerId)) ?>"
+                      onsubmit="return confirm('Give this customer a new temporary login PIN? Their old PIN will stop working.');">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="reset_pin">
+                    <button type="submit" class="btn btn-sm" style="width:100%;justify-content:center;background:#f5eef3;color:var(--admin-maroon);">🔑 Reset login PIN</button>
+                </form>
+                <p style="font-size:0.75rem;color:#999;margin:0.4rem 0 0;">Use when the customer forgot their PIN and messaged you.</p>
+            </div>
+            <?php endif; ?>
 
             <?php if ($waLink): ?>
             <div style="margin-top:1.25rem;">

@@ -193,6 +193,9 @@ html.hf-login-lock, html.hf-login-lock body { overflow: hidden; }
 .hf-login-alt--split { display: flex; justify-content: space-between; align-items: center; }
 .hf-login-forgot { margin: -.25rem 0 0; text-align: right; font-size: .82rem; }
 .hf-login-forgot a { color: var(--color-maroon, #7A1F3D); font-weight: 600; text-decoration: none; }
+.hf-login-hint { margin: .1rem 0 0; text-align: center; font-size: .85rem; color: var(--color-dark-muted, #666); }
+.hf-login-msg p a { color: inherit; font-weight: 600; text-decoration: underline; }
+.hf-login-foot[hidden] { display: none; }
 .hf-login-foot { margin: 1.1rem 0 0; font-size: .85rem; color: var(--color-dark-muted, #666); }
 .hf-login-foot a { color: var(--color-maroon, #7A1F3D); font-weight: 600; text-decoration: none; }
 

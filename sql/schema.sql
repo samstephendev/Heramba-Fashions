@@ -45,7 +45,7 @@ DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `id`               BIGINT UNSIGNED    NOT NULL AUTO_INCREMENT,
   `full_name`        VARCHAR(120)       NOT NULL,
-  `email`            VARCHAR(255)       NOT NULL,
+  `email`            VARCHAR(255)           NULL DEFAULT NULL COMMENT 'Staff login; customers sign up with phone only',
   `phone`            VARCHAR(20)            NULL DEFAULT NULL,
   `password_hash`    VARCHAR(255)       NOT NULL,
   `pin_hash`         VARCHAR(255)           NULL DEFAULT NULL COMMENT 'Hashed 4-digit login PIN (phone + PIN login)',

@@ -4,7 +4,7 @@
  * =============================================
  * Modules:
  *   - List registered customers
- *   - Search by name or email
+ *   - Search by name or mobile number
  *   - Block and unblock customer accounts with confirmation
  *   - View customer order history and spend statistics
  */
@@ -59,7 +59,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
 
     <!-- Search Form -->
     <form method="GET" action="<?= e(url('/admin/customers.php')) ?>" style="margin-bottom:1.5rem;display:flex;gap:0.75rem;">
-        <input type="text" name="q" class="form-control" placeholder="Search customer name or email..." 
+        <input type="text" name="q" class="form-control" placeholder="Search customer name or mobile..." 
                value="<?= e($search) ?>" style="max-width:320px;">
         <button type="submit" class="btn btn-maroon btn-sm">Search</button>
         <?php if ($search !== ''): ?>
@@ -72,8 +72,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
             <thead>
                 <tr>
                     <th>Customer Name</th>
-                    <th>Email Address</th>
-                    <th>Phone</th>
+                    <th>Mobile (login)</th>
                     <th>Orders</th>
                     <th>Total Spend</th>
                     <th>Joined</th>
@@ -84,7 +83,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
             <tbody>
             <?php if (empty($customers)): ?>
                 <tr>
-                    <td colspan="8" style="text-align:center;color:#888;padding:2rem;">
+                    <td colspan="7" style="text-align:center;color:#888;padding:2rem;">
                         No customer accounts found.
                     </td>
                 </tr>
@@ -99,7 +98,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                             <?= e($c['full_name']) ?>
                         </a>
                     </td>
-                    <td><?= e($c['email']) ?></td>
                     <td><?= e($c['phone'] ?? '—') ?></td>
                     <td><?= $stats['total_orders'] ?> orders</td>
                     <td><strong>₹<?= number_format($stats['total_spend'], 2) ?></strong></td>
@@ -123,7 +121,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
                                 <button type="button" class="btn btn-success btn-sm"
                                         onclick="openConfirmModal({
                                             title: 'Unblock Customer Account?',
-                                            message: 'Restore access for <?= e(addslashes($c['full_name'])) ?> (<?= e($c['email']) ?>)?',
+                                            message: 'Restore access for <?= e(addslashes($c['full_name'])) ?> (<?= e($c['phone'] ?? '') ?>)?',
                                             action: '<?= e(url('/admin/customers.php')) ?>',
                                             confirmText: 'Unblock Account',
                                             btnClass: 'btn-success',
@@ -135,7 +133,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
                                 <button type="button" class="btn btn-danger btn-sm"
                                         onclick="openConfirmModal({
                                             title: 'Suspend Customer Account?',
-                                            message: 'Are you sure you want to block <?= e(addslashes($c['full_name'])) ?> (<?= e($c['email']) ?>)? They will not be able to log in or place orders.',
+                                            message: 'Are you sure you want to block <?= e(addslashes($c['full_name'])) ?> (<?= e($c['phone'] ?? '') ?>)? They will not be able to log in or place orders.',
                                             action: '<?= e(url('/admin/customers.php')) ?>',
                                             confirmText: 'Suspend Account',
                                             btnClass: 'btn-danger',

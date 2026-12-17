@@ -6,11 +6,15 @@
  *
  *   step=check     mobile=9876543210
  *       → {ok, status:'pin'}        existing customer: ask for their PIN
- *       → {ok, status:'new'}        new number: ask name, email, new PIN
- *       → {ok:false, use_email}     staff / shared number / no PIN yet
+ *       → {ok, status:'new'}        new number: ask name + new PIN
+ *       → {ok, status:'claim'}      older account without a PIN: ask the
+ *                                   account password once + new PIN
+ *       → {ok:false, error}         staff number / number shared by accounts
  *   step=login     pin=1234
  *       → {ok, logged_in:true}
- *   step=register  full_name, email, pin, pin_confirm
+ *   step=register  full_name, pin, pin_confirm
+ *       → {ok, logged_in:true}
+ *   step=claim     password, pin, pin_confirm
  *       → {ok, logged_in:true}
  *
  * Security:
@@ -20,7 +24,8 @@
  *     email login (LOGIN_MAX_ATTEMPTS / LOGIN_LOCKOUT_SECONDS).
  *   - PINs are stored with password_hash (Argon2id), never in plain text.
  *   - Number look-ups are capped per session to slow down number scraping.
- *   - Admin accounts never sign in here; they must use email + password.
+ *   - Admin accounts never sign in here; staff use email + password on the
+ *     staff login page (login.php?method=email).
  */
 declare(strict_types=1);
 
@@ -85,11 +90,11 @@ try {
             $_SESSION['pl_checks'] = array_values($window);
 
             $status = $users->mobileLoginStatus($mobile);
-            if ($status === 'use_email') {
-                pl_json(['ok' => false, 'use_email' => true, 'error' => 'Please use Email login for this number.']);
+            if ($status === 'staff') {
+                pl_json(['ok' => false, 'error' => 'This is a staff number. Please use the staff login.', 'staff_url' => url('/login.php?method=email')]);
             }
-            if ($status === 'no_pin') {
-                pl_json(['ok' => false, 'use_email' => true, 'error' => 'This number is on an account without a PIN. Log in with email, then set a PIN in My Account.']);
+            if ($status === 'shared') {
+                pl_json(['ok' => false, 'error' => 'More than one account uses this number. Please contact us on WhatsApp and we will sort it out.', 'whatsapp' => true]);
             }
 
             $_SESSION['pl_mobile'] = $mobile;
@@ -109,27 +114,23 @@ try {
 
             $result = $users->loginWithPin($mobile, $pin, $ip);
             if (!$result['ok']) {
-                pl_json(['ok' => false, 'error' => $result['error'], 'use_email' => $result['use_email'] ?? false]);
+                pl_json(['ok' => false, 'error' => $result['error'], 'restart' => $result['restart'] ?? false]);
             }
             pl_sign_in($result['user']);
             pl_json(['ok' => true, 'logged_in' => true]);
 
-        // ── 3. New customer creates an account ─────────────────────────────
+        // ── 3. New customer creates an account (name + PIN, no email) ──────
         case 'register':
             $mobile = (string) ($_SESSION['pl_mobile'] ?? '');
             if ($mobile === '' || ($_SESSION['pl_status'] ?? '') !== 'new') {
                 pl_json(['ok' => false, 'restart' => true, 'error' => 'Please enter your mobile number first.']);
             }
-            $name  = Sanitize::string($_POST['full_name'] ?? '', 120);
-            $email = Sanitize::email($_POST['email'] ?? '');
-            $pin   = (string) ($_POST['pin'] ?? '');
-            $pin2  = (string) ($_POST['pin_confirm'] ?? '');
+            $name = Sanitize::string($_POST['full_name'] ?? '', 120);
+            $pin  = (string) ($_POST['pin'] ?? '');
+            $pin2 = (string) ($_POST['pin_confirm'] ?? '');
 
             if (mb_strlen($name) < 2) {
                 pl_json(['ok' => false, 'error' => 'Please enter your name.']);
-            }
-            if ($email === null) {
-                pl_json(['ok' => false, 'error' => 'Please enter a valid email address.']);
             }
             if (($pinError = Sanitize::pinError($pin)) !== null) {
                 pl_json(['ok' => false, 'error' => $pinError]);
@@ -138,12 +139,38 @@ try {
                 pl_json(['ok' => false, 'error' => 'The two PINs do not match.']);
             }
 
-            $result = $users->registerWithMobile($name, $email, $mobile, $pin);
+            $result = $users->registerWithMobile($name, $mobile, $pin);
             if (!$result['ok']) {
                 pl_json(['ok' => false, 'error' => $result['error']]);
             }
             $users->touchLogin((int) $result['user_id'], $ip);
             pl_sign_in($users->findById((int) $result['user_id']));
+            pl_json(['ok' => true, 'logged_in' => true]);
+
+        // ── 4. Older account: password once, then a new PIN ────────────────
+        case 'claim':
+            $mobile = (string) ($_SESSION['pl_mobile'] ?? '');
+            if ($mobile === '' || ($_SESSION['pl_status'] ?? '') !== 'claim') {
+                pl_json(['ok' => false, 'restart' => true, 'error' => 'Please enter your mobile number first.']);
+            }
+            $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+            $pin      = (string) ($_POST['pin'] ?? '');
+            $pin2     = (string) ($_POST['pin_confirm'] ?? '');
+            if ($password === '') {
+                pl_json(['ok' => false, 'error' => 'Please enter your current account password.']);
+            }
+            if (($pinError = Sanitize::pinError($pin)) !== null) {
+                pl_json(['ok' => false, 'error' => $pinError]);
+            }
+            if (!hash_equals($pin, $pin2)) {
+                pl_json(['ok' => false, 'error' => 'The two PINs do not match.']);
+            }
+
+            $result = $users->claimWithPassword($mobile, $password, $pin, $ip);
+            if (!$result['ok']) {
+                pl_json(['ok' => false, 'error' => $result['error'], 'restart' => $result['restart'] ?? false]);
+            }
+            pl_sign_in($result['user']);
             pl_json(['ok' => true, 'logged_in' => true]);
 
         default:
