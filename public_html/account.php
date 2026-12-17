@@ -361,7 +361,7 @@ require_once APP_ROOT . '/includes/header.php';
     <!-- Page greeting -->
     <div class="account-greeting">
         <h1>Welcome, <?= e(explode(' ', $user['full_name'])[0]) ?>!</h1>
-        <p><?= e($user['email']) ?> &nbsp;·&nbsp; <span class="role-badge"><?= e(ucfirst($user['role'])) ?></span></p>
+        <p><?= e(Session::isAdmin() ? ($user['email'] ?? '') : (!empty($user['phone']) ? '+91 ' . substr(preg_replace('/\D/', '', $user['phone']), -10) : '')) ?> &nbsp;·&nbsp; <span class="role-badge"><?= e(ucfirst($user['role'])) ?></span></p>
         <?php if ($user['role'] === 'admin'): ?>
             <div style="margin-top:0.75rem;">
                 <a href="<?= e(url('/admin/index.php')) ?>" class="btn-primary" style="display:inline-flex;align-items:center;gap:0.5rem;text-decoration:none;background:var(--color-maroon);border:2px solid var(--color-gold);color:#fff;padding:0.6rem 1.4rem;border-radius:50px;box-shadow:0 3px 10px rgba(201,162,75,0.3);font-size:0.9rem;">
@@ -408,13 +408,15 @@ require_once APP_ROOT . '/includes/header.php';
                     <input type="text" id="full_name" name="full_name" required
                            value="<?= e($user['full_name']) ?>" maxlength="80">
                 </div>
+                <?php if (Session::isAdmin()): ?>
                 <div class="fg">
                     <label for="email">Email Address</label>
-                    <input type="email" id="email" value="<?= e($user['email']) ?>" readonly title="Email cannot be changed">
+                    <input type="email" id="email" value="<?= e($user['email'] ?? '') ?>" readonly title="Email cannot be changed">
                 </div>
+                <?php endif; ?>
                 <div class="fg">
-                    <label for="phone">Phone Number</label>
-                    <input type="tel" id="phone" name="phone" maxlength="10"
+                    <label for="phone">Mobile Number <span style="color:#aaa;font-weight:400">(you log in with this)</span></label>
+                    <input type="tel" id="phone" name="phone" maxlength="10" inputmode="numeric"
                            value="<?= e($user['phone'] ?? '') ?>" placeholder="10-digit mobile number">
                 </div>
                 <button type="submit" class="btn-primary">Save Changes</button>
@@ -429,7 +431,8 @@ require_once APP_ROOT . '/includes/header.php';
             </div>
         </div>
 
-        <!-- Change Password -->
+        <?php if (Session::isAdmin()): ?>
+        <!-- Change Password (staff only; customers use a PIN) -->
         <div class="acct-card">
             <h3>Change Password</h3>
             <form method="POST" action="<?= url('/account.php?tab=profile') ?>">
@@ -458,40 +461,48 @@ require_once APP_ROOT . '/includes/header.php';
                 Choose a strong password with a mix of upper, lower, and digits.
             </p>
         </div>
+        <?php else: ?>
+        <?php $hasPin = $userModel->hasPin($userId); ?>
+        <!-- Login PIN (mobile number + PIN login) -->
+        <div class="acct-card">
+            <h3><?= $hasPin ? 'Change Login PIN' : 'Set a Login PIN' ?></h3>
+            <p style="font-size:0.88rem;color:#777;margin:0 0 1rem;">
+                <?php if (!empty($user['phone'])): ?>
+                    You log in with your mobile number <strong><?= e($user['phone']) ?></strong> and this 4-digit PIN.
+                <?php else: ?>
+                    Add your mobile number first, then set a PIN to log in with it.
+                <?php endif; ?>
+            </p>
+            <form method="POST" action="<?= url('/account.php?tab=profile') ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="set_pin">
+                <div class="fg">
+                    <label for="current_secret"><?= $hasPin ? 'Current PIN' : 'Current account password' ?></label>
+                    <input type="password" id="current_secret" name="current_secret" required
+                           <?= $hasPin ? 'inputmode="numeric" maxlength="4"' : '' ?> autocomplete="current-password">
+                </div>
+                <div class="fg">
+                    <label for="new_pin">New 4-digit PIN</label>
+                    <input type="password" id="new_pin" name="new_pin" required inputmode="numeric"
+                           pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="Not 1234 or 1111">
+                </div>
+                <div class="fg">
+                    <label for="confirm_pin">Confirm new PIN</label>
+                    <input type="password" id="confirm_pin" name="confirm_pin" required inputmode="numeric"
+                           pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+                </div>
+                <button type="submit" class="btn-primary">Save PIN</button>
+            </form>
+            <hr class="section-divider">
+            <p style="font-size:0.82rem;color:#aaa;margin:0;">
+                Your PIN is securely hashed and never stored in plain text.
+                Forgot it? Message us on WhatsApp and we'll reset it.
+            </p>
+        </div>
+        <?php endif; ?>
 
     </div>
 
-    <!-- Login PIN (phone number + PIN login) -->
-    <?php $hasPin = $userModel->hasPin($userId); ?>
-    <div class="acct-card" style="margin-top:1.5rem;">
-        <h3><?= $hasPin ? 'Change Login PIN' : 'Set a Login PIN' ?></h3>
-        <p style="font-size:0.88rem;color:#777;margin:0 0 1rem;">
-            <?php if (!empty($user['phone'])): ?>
-                Log in quickly with your mobile number <strong><?= e($user['phone']) ?></strong> and a 4-digit PIN.
-            <?php else: ?>
-                Add your phone number above first, then set a PIN to log in with your mobile number.
-            <?php endif; ?>
-        </p>
-        <form method="POST" action="<?= url('/account.php?tab=profile') ?>">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="set_pin">
-            <div class="fg">
-                <label for="current_secret"><?= $hasPin ? 'Current PIN or account password' : 'Account password' ?></label>
-                <input type="password" id="current_secret" name="current_secret" required autocomplete="current-password">
-            </div>
-            <div class="fg">
-                <label for="new_pin">New 4-digit PIN</label>
-                <input type="password" id="new_pin" name="new_pin" required inputmode="numeric"
-                       pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="e.g. not 1234 or 1111">
-            </div>
-            <div class="fg">
-                <label for="confirm_pin">Confirm new PIN</label>
-                <input type="password" id="confirm_pin" name="confirm_pin" required inputmode="numeric"
-                       pattern="[0-9]{4}" maxlength="4" autocomplete="off">
-            </div>
-            <button type="submit" class="btn-primary">Save PIN</button>
-        </form>
-    </div>
 
     <!-- ════════════════════════════════════════════════════════════════════ -->
     <!-- ADDRESSES TAB                                                        -->

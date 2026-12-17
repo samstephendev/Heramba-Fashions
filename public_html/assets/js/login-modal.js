@@ -4,10 +4,10 @@
  *  - Opens the login popup automatically on the first page a signed-out
  *    visitor sees in each browser visit (sessionStorage), and whenever a
  *    plain "Log In" link is clicked.
- *  - Mobile number → 4-digit PIN (returning customers) or name + email +
- *    new PIN (new numbers), via /api/phone-login.php.
- *  - "Email login" switches to the email + password form, which posts to
- *    login.php exactly as before.
+ *  - Customers: mobile number → 4-digit PIN (returning), name + new PIN
+ *    (new number) or password once + new PIN (older account without a PIN),
+ *    via /api/phone-login.php. No email is asked for.
+ *  - Staff (login page only): email + password form posted to login.php.
  */
 (function () {
     'use strict';
@@ -33,12 +33,6 @@
         $all(card, '[data-go]').forEach(function (el) {
             el.addEventListener('click', function (ev) {
                 var target = el.getAttribute('data-go');
-                if (target === 'forgot' && self.panels.email) {
-                    ev.preventDefault();
-                    self.show('email', true);
-                    self.say('Forgot your PIN? Log in with your email (use "Forgot password?" if needed), then set a new PIN in My Account.', true);
-                    return;
-                }
                 if (!self.panels[target]) return; // let the link navigate
                 ev.preventDefault();
                 self.clearMsg();
@@ -53,6 +47,13 @@
             pin.addEventListener('input', function () {
                 pin.value = pin.value.replace(/\D/g, '').slice(0, 4);
                 if (pin.value.length === 4) self.loginPin();
+            });
+        }
+        if (this.panels.claim) {
+            this.panels.claim.addEventListener('submit', function (ev) { ev.preventDefault(); self.claim(); });
+            ['pin', 'pin_confirm'].forEach(function (n) {
+                var f = self.panels.claim.elements[n];
+                f.addEventListener('input', function () { f.value = f.value.replace(/\D/g, '').slice(0, 4); });
             });
         }
         if (this.panels.profile) {
@@ -77,9 +78,10 @@
     LoginCard.prototype.show = function (name, focus) {
         var self = this;
         Object.keys(this.panels).forEach(function (k) { self.panels[k].hidden = (k !== name); });
-        if (this.title) this.title.textContent = name === 'profile' ? 'Sign up' : 'Login';
-        var foot = $(this.card, '.hf-login-foot');
-        if (foot) foot.hidden = (name === 'profile');
+        var titles = { profile: 'Sign up', claim: 'Set your PIN', staff: 'Staff Login' };
+        if (this.title) this.title.textContent = titles[name] || 'Login';
+        var staffLink = $(this.card, '[data-hf-staff-link]');
+        if (staffLink) staffLink.hidden = (name !== 'phone');
         if (focus) {
             var first = $(this.panels[name], 'input:not([type=hidden])');
             if (first) setTimeout(function () { first.focus(); }, 30);
@@ -93,11 +95,19 @@
 
     LoginCard.prototype.clearMsg = function () { this.msg.innerHTML = ''; };
 
-    LoginCard.prototype.say = function (text, ok) {
+    LoginCard.prototype.say = function (text, ok, link) {
         this.msg.innerHTML = '';
         var p = document.createElement('p');
         p.className = ok ? 'hf-login-msg__ok' : 'hf-login-msg__err';
         p.textContent = text;
+        if (link) {
+            var a = document.createElement('a');
+            a.href = link.href;
+            a.textContent = link.text;
+            if (link.external) { a.target = '_blank'; a.rel = 'noopener'; }
+            p.appendChild(document.createTextNode(' '));
+            p.appendChild(a);
+        }
         this.msg.appendChild(p);
     };
 
@@ -125,12 +135,14 @@
     };
 
     LoginCard.prototype.handleError = function (res) {
-        if (res.use_email && this.panels.email) {
-            this.show('email', true);
-        } else if (res.restart && this.panels.phone) {
-            this.show('phone', true);
+        if (res.restart && this.panels.phone) this.show('phone', true);
+        var link = null;
+        if (res.staff_url) link = { href: res.staff_url, text: 'Staff login' };
+        else if (res.whatsapp) {
+            var forgot = $(this.card, '[data-hf-forgot]');
+            if (forgot) link = { href: forgot.href, text: 'Chat on WhatsApp', external: true };
         }
-        this.say(res.error || 'Something went wrong. Please try again.');
+        this.say(res.error || 'Something went wrong. Please try again.', false, link);
     };
 
     LoginCard.prototype.finish = function () {
@@ -162,6 +174,8 @@
             if (res.status === 'pin') {
                 self.panels.pin.elements.pin.value = '';
                 self.show('pin', true);
+            } else if (res.status === 'claim') {
+                self.show('claim', true);
             } else {
                 self.show('profile', true);
             }
@@ -182,11 +196,17 @@
             if (!res.ok) {
                 form.elements.pin.value = '';
                 self.handleError(res);
-                if (!res.use_email && !res.restart) form.elements.pin.focus();
+                if (!res.restart) form.elements.pin.focus();
                 return;
             }
             self.finish();
         });
+    };
+
+    LoginCard.prototype.checkNewPin = function (el) {
+        if (!/^\d{4}$/.test(el.pin.value)) { this.say('Please choose a 4-digit PIN.'); el.pin.focus(); return false; }
+        if (el.pin.value !== el.pin_confirm.value) { this.say('The two PINs do not match.'); el.pin_confirm.focus(); return false; }
+        return true;
     };
 
     LoginCard.prototype.register = function () {
@@ -194,16 +214,28 @@
         var form = this.panels.profile;
         var el = form.elements;
         var name = el.full_name.value.trim();
-        var email = el.email.value.trim();
         if (name.length < 2) { this.say('Please enter your name.'); el.full_name.focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.say('Please enter a valid email address.'); el.email.focus(); return; }
-        if (!/^\d{4}$/.test(el.pin.value)) { this.say('Please choose a 4-digit PIN.'); el.pin.focus(); return; }
-        if (el.pin.value !== el.pin_confirm.value) { this.say('The two PINs do not match.'); el.pin_confirm.focus(); return; }
+        if (!this.checkNewPin(el)) return;
         this.busy(form, true);
-        this.post({ step: 'register', full_name: name, email: email, pin: el.pin.value, pin_confirm: el.pin_confirm.value })
+        this.post({ step: 'register', full_name: name, pin: el.pin.value, pin_confirm: el.pin_confirm.value })
             .then(function (res) {
                 self.busy(form, false);
                 if (!res.ok) { self.handleError(res); return; }
+                self.finish();
+            });
+    };
+
+    LoginCard.prototype.claim = function () {
+        var self = this;
+        var form = this.panels.claim;
+        var el = form.elements;
+        if (!el.password.value) { this.say('Please enter your current password.'); el.password.focus(); return; }
+        if (!this.checkNewPin(el)) return;
+        this.busy(form, true);
+        this.post({ step: 'claim', password: el.password.value, pin: el.pin.value, pin_confirm: el.pin_confirm.value })
+            .then(function (res) {
+                self.busy(form, false);
+                if (!res.ok) { el.password.value = ''; self.handleError(res); return; }
                 self.finish();
             });
     };
@@ -213,8 +245,11 @@
         var card = $(overlay, '[data-hf-login]');
         var login = new LoginCard(card);
         var lastFocus = null;
-        var loginPath = '';
-        try { loginPath = new URL(overlay.getAttribute('data-login-url'), window.location.href).pathname; } catch (e) { /* old browser */ }
+        var loginPath = '', registerPath = '';
+        try {
+            loginPath = new URL(overlay.getAttribute('data-login-url'), window.location.href).pathname;
+            registerPath = new URL(overlay.getAttribute('data-register-url'), window.location.href).pathname;
+        } catch (e) { /* old browser */ }
 
         function open(panel) {
             if (!overlay.hidden) return;
@@ -250,14 +285,14 @@
             }
         });
 
-        // Plain "Log In" links open the popup instead of leaving the page
+        // Plain "Log In" / "Register" links open the popup instead of leaving the page
         document.addEventListener('click', function (ev) {
             if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
             var a = ev.target.closest ? ev.target.closest('a[href]') : null;
             if (!a || card.contains(a) || !loginPath) return;
             var u;
             try { u = new URL(a.href, window.location.href); } catch (e) { return; }
-            if (u.origin !== window.location.origin || u.pathname !== loginPath || u.search) return;
+            if (u.origin !== window.location.origin || (u.pathname !== loginPath && u.pathname !== registerPath) || u.search) return;
             ev.preventDefault();
             // close the mobile menu if it is open
             var closeBtn = document.getElementById('mobile-nav-close');

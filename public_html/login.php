@@ -1,6 +1,7 @@
 <?php
 /**
- * login.php — User sign-in
+ * login.php — Sign-in page: customers use mobile number + PIN,
+ *             staff use email + password (?method=email)
  *
  * Heramba Fashion · Kidswear E-Commerce
  */
@@ -40,7 +41,7 @@ if (Session::isLoggedIn()) {
     // Customer wanting to access admin area: let them switch to admin account
     if ($safeNext !== '' && str_contains(strtolower($safeNext), 'admin')) {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            Session::flash('error', 'You are signed in as a customer (' . ($_SESSION['user_email'] ?? '') . '). Please sign in with an Administrator account to access the admin portal.');
+            Session::flash('error', 'You are signed in as a customer (' . ($_SESSION['user_name'] ?? '') . '). Please sign in with a staff account to access the admin portal.');
         }
     } else {
         $dest = ($safeNext !== '') ? url($safeNext) : url('/account.php');
@@ -125,13 +126,14 @@ $loginFlash        = [
     'success' => Session::getFlash('success'),
     'error'   => Session::getFlash('error'),
 ];
-// Email + password first after a failed email login, for staff, or when asked
+// Customers log in with mobile number + PIN. The email + password form is the
+// staff login: shown after a failed staff login, for admin pages, or when asked.
 $loginStartPanel = (
     $_SERVER['REQUEST_METHOD'] === 'POST'
     || ($_GET['method'] ?? '') === 'email'
     || str_contains(strtolower($safeNext), 'admin')
     || Session::isLoggedIn()
-) ? 'email' : 'phone';
+) ? 'staff' : 'phone';
 
 require_once APP_ROOT . '/includes/header.php';
 require APP_ROOT . '/includes/login-modal.php';

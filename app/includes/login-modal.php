@@ -1,38 +1,50 @@
 <?php
 /**
- * Heramba Fashion — Login card (popup and /login.php)
- * ====================================================
- * One login card, used two ways:
+ * Heramba Fashion — Login card (popup, /login.php and /register.php)
+ * ===================================================================
+ * Customers log in with their mobile number and a 4-digit PIN only — no email.
+ *
  *   - 'modal': included by footer.php for signed-out visitors. login-modal.js
  *              opens it on the first page of each visit and when a "Log In"
  *              link is clicked.
- *   - 'page' : rendered inline by login.php (fallback without JavaScript,
- *              ?next= redirects, failed email logins, admin sign-in).
+ *   - 'page' : rendered inline by login.php / register.php.
  *
- * Panels: mobile number → 4-digit PIN (returning customers) or
- * name + email + new PIN (new numbers), and Email login (email + password,
- * posted to login.php as before).
+ * Customer panels: mobile number → 4-digit PIN (returning customer)
+ *                                → name + new PIN (new number)
+ *                                → account password once + new PIN (older
+ *                                  email-registered account with no PIN yet)
+ * Staff panel ('page' mode only): email + password, posted to login.php.
  *
  * Optional variables set by the includer:
  *   $loginCardMode   'modal' | 'page'      (default 'modal')
  *   $loginNext       safe "/path" to return to after login
- *   $loginEmailValue email to pre-fill after a failed attempt
- *   $loginStartPanel 'phone' | 'email'     (default 'phone')
+ *   $loginEmailValue email to pre-fill after a failed staff login
+ *   $loginStartPanel 'phone' | 'staff'     (default 'phone'; 'staff' only in page mode)
  *   $loginFlash      ['success' => [...], 'error' => [...]] for page mode
  */
 
 $loginCardMode   = ($loginCardMode ?? 'modal') === 'page' ? 'page' : 'modal';
 $loginNext       = (string) ($loginNext ?? '');
 $loginEmailValue = (string) ($loginEmailValue ?? '');
-$loginStartPanel = ($loginStartPanel ?? 'phone') === 'email' ? 'email' : 'phone';
+$loginStaffOn    = $loginCardMode === 'page';
+$loginStartPanel = (($loginStartPanel ?? 'phone') === 'staff' && $loginStaffOn) ? 'staff' : 'phone';
 $loginFlash      = $loginFlash ?? ['success' => [], 'error' => []];
 $loginId         = $loginCardMode === 'modal' ? 'hf-login-modal' : 'hf-login-page';
-$loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencode($loginNext) : '');
+$loginStaffAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencode($loginNext) : '');
+
+// "Forgot PIN?" opens a WhatsApp chat with the shop
+$loginWaNumber = preg_replace('/\D/', '', (string) (new SettingModel())->get(
+    'whatsapp_number', defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : ''
+));
+$loginForgotUrl = $loginWaNumber !== ''
+    ? 'https://wa.me/' . $loginWaNumber . '?text=' . rawurlencode('Hi Heramba Fashion, I forgot my login PIN. Please reset it. My mobile number is: ')
+    : url('/contact.php');
 ?>
 <?php if ($loginCardMode === 'modal'): ?>
 <div class="hf-login-overlay" id="<?= e($loginId) ?>" hidden
      data-auto-open="1"
-     data-login-url="<?= e(url('/login.php')) ?>">
+     data-login-url="<?= e(url('/login.php')) ?>"
+     data-register-url="<?= e(url('/register.php')) ?>">
 <?php else: ?>
 <main class="hf-login-inline" id="<?= e($loginId) ?>">
 <?php endif; ?>
@@ -73,7 +85,7 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
             </picture>
         </div>
 
-        <h2 class="hf-login-title" id="<?= e($loginId) ?>-title" data-hf-title>Login</h2>
+        <h2 class="hf-login-title" id="<?= e($loginId) ?>-title" data-hf-title><?= $loginStartPanel === 'staff' ? 'Staff Login' : 'Login' ?></h2>
         <div class="hf-login-divider" aria-hidden="true"><span></span><i></i><span></span></div>
 
         <div class="hf-login-msg" data-hf-msg role="alert" aria-live="polite">
@@ -85,7 +97,7 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
             <?php endforeach; ?>
         </div>
 
-        <!-- ── Panel 1: mobile number ─────────────────────────────────── -->
+        <!-- ── 1. Mobile number ─────────────────────────────────────────── -->
         <form class="hf-login-panel" data-panel="phone" novalidate <?= $loginStartPanel === 'phone' ? '' : 'hidden' ?>>
             <div class="hf-phone-row">
                 <span class="hf-cc" aria-hidden="true">+91</span>
@@ -95,12 +107,10 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
                        pattern="[6-9][0-9]{9}" placeholder="Mobile number" required>
             </div>
             <button type="submit" class="hf-login-btn">Continue</button>
-            <p class="hf-login-alt">
-                <a href="<?= e(url('/login.php?method=email')) ?>" data-go="email">Email login</a>
-            </p>
+            <p class="hf-login-hint">New here? Enter your number and we'll create your account.</p>
         </form>
 
-        <!-- ── Panel 2: PIN (returning customer) ─────────────────────────── -->
+        <!-- ── 2. PIN (returning customer) ──────────────────────────────── -->
         <form class="hf-login-panel" data-panel="pin" novalidate hidden>
             <p class="hf-login-note">Welcome back! Enter the PIN for <strong data-hf-masked></strong></p>
             <label class="hf-sr" for="<?= e($loginId) ?>-pin">4-digit PIN</label>
@@ -110,19 +120,16 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
             <button type="submit" class="hf-login-btn">Login</button>
             <p class="hf-login-alt hf-login-alt--split">
                 <button type="button" class="hf-link" data-go="phone">Change number</button>
-                <a class="hf-link" href="<?= e(url('/forgot-password.php')) ?>" data-go="forgot">Forgot PIN?</a>
+                <a class="hf-link" href="<?= e($loginForgotUrl) ?>" target="_blank" rel="noopener" data-hf-forgot>Forgot PIN?</a>
             </p>
         </form>
 
-        <!-- ── Panel 3: new customer (name, email, new PIN) ─────────────── -->
+        <!-- ── 3. New customer: name + PIN ──────────────────────────────── -->
         <form class="hf-login-panel" data-panel="profile" novalidate hidden>
             <p class="hf-login-note">New here? Create your account for <strong data-hf-masked></strong></p>
             <label class="hf-label" for="<?= e($loginId) ?>-name">Your name</label>
             <input class="hf-input" id="<?= e($loginId) ?>-name" name="full_name" type="text"
                    autocomplete="name" maxlength="120" required>
-            <label class="hf-label" for="<?= e($loginId) ?>-pemail">Email address</label>
-            <input class="hf-input" id="<?= e($loginId) ?>-pemail" name="email" type="email"
-                   autocomplete="email" placeholder="For order updates and invoices" required>
             <label class="hf-label" for="<?= e($loginId) ?>-newpin">Choose a 4-digit PIN</label>
             <input class="hf-input" id="<?= e($loginId) ?>-newpin" name="pin" type="password"
                    inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}"
@@ -136,29 +143,49 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
             </p>
         </form>
 
-        <!-- ── Email login (posts to login.php as before) ─────────────────── -->
-        <form class="hf-login-panel" data-panel="email" method="POST"
-              action="<?= e($loginEmailAction) ?>" novalidate <?= $loginStartPanel === 'email' ? '' : 'hidden' ?>>
+        <!-- ── 4. Older account without a PIN: password once + new PIN ──── -->
+        <form class="hf-login-panel" data-panel="claim" novalidate hidden>
+            <p class="hf-login-note">We found your account for <strong data-hf-masked></strong>. Enter your current password once, then choose a PIN for future logins.</p>
+            <label class="hf-label" for="<?= e($loginId) ?>-oldpw">Current password</label>
+            <input class="hf-input" id="<?= e($loginId) ?>-oldpw" name="password" type="password"
+                   autocomplete="current-password" required>
+            <label class="hf-label" for="<?= e($loginId) ?>-cpin">Choose a 4-digit PIN</label>
+            <input class="hf-input" id="<?= e($loginId) ?>-cpin" name="pin" type="password"
+                   inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required>
+            <label class="hf-label" for="<?= e($loginId) ?>-cpin2">Confirm PIN</label>
+            <input class="hf-input" id="<?= e($loginId) ?>-cpin2" name="pin_confirm" type="password"
+                   inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required>
+            <button type="submit" class="hf-login-btn">Set PIN &amp; Login</button>
+            <p class="hf-login-alt hf-login-alt--split">
+                <button type="button" class="hf-link" data-go="phone">Change number</button>
+                <a class="hf-link" href="<?= e($loginForgotUrl) ?>" target="_blank" rel="noopener">Need help?</a>
+            </p>
+        </form>
+
+        <?php if ($loginStaffOn): ?>
+        <!-- ── Staff: email + password (posts to login.php) ─────────────── -->
+        <form class="hf-login-panel" data-panel="staff" method="POST"
+              action="<?= e($loginStaffAction) ?>" novalidate <?= $loginStartPanel === 'staff' ? '' : 'hidden' ?>>
             <?= csrf_field() ?>
             <?php if ($loginNext !== ''): ?>
                 <input type="hidden" name="next" value="<?= e($loginNext) ?>">
             <?php endif; ?>
-            <label class="hf-label" for="<?= e($loginId) ?>-email">Email address</label>
+            <label class="hf-label" for="<?= e($loginId) ?>-email">Staff email</label>
             <input class="hf-input" id="<?= e($loginId) ?>-email" name="email" type="email"
-                   value="<?= e($loginEmailValue) ?>" placeholder="you@example.com"
-                   autocomplete="email" required>
+                   value="<?= e($loginEmailValue) ?>" autocomplete="username" required>
             <label class="hf-label" for="<?= e($loginId) ?>-password">Password</label>
             <input class="hf-input" id="<?= e($loginId) ?>-password" name="password" type="password"
-                   placeholder="Your password" autocomplete="current-password" required>
+                   autocomplete="current-password" required>
             <p class="hf-login-forgot"><a href="<?= e(url('/forgot-password.php')) ?>">Forgot password?</a></p>
             <button type="submit" class="hf-login-btn">Sign In</button>
             <p class="hf-login-alt">
-                <a href="<?= e(url('/login.php')) ?>" data-go="phone">Login with mobile number</a>
+                <a href="<?= e(url('/login.php')) ?>" data-go="phone">Customer login with mobile number</a>
             </p>
         </form>
 
-        <p class="hf-login-foot">
-            New to Heramba? <a href="<?= e(url('/register.php')) ?>">Create an account</a>
+        <p class="hf-login-foot" data-hf-staff-link <?= $loginStartPanel === 'staff' ? 'hidden' : '' ?>>
+            <a href="<?= e(url('/login.php?method=email')) ?>" data-go="staff">Staff login</a>
         </p>
+        <?php endif; ?>
     </div>
 <?= $loginCardMode === 'page' ? '</main>' : '</div>' ?>
