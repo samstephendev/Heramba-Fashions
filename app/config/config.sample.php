@@ -54,15 +54,6 @@ return [
     'WHATSAPP_NUMBER' => '91XXXXXXXXXX',  // Country code + number (no '+' or spaces)
     'UPI_ID'          => 'yourname@upi',   // UPI address for order payments
 
-    // ── Mobile OTP Login (SMS) ───────────────────────────────────────────────
-    // 'log'   : local only — OTP codes are written to /logs/sms.log instead of sent
-    // 'msg91' : send real OTP SMS via MSG91 (msg91.com). Needs a DLT-approved
-    //           OTP template; put its template ID and your auth key below.
-    // 'off'   : mobile login off; the popup shows email login only.
-    'SMS_PROVIDER'      => 'log',
-    'MSG91_AUTH_KEY'    => '',
-    'MSG91_TEMPLATE_ID' => '',
-
     // ── Upload Directory (Optional override) ─────────────────────────────────
     // Leave empty ('') to use default: [project_root]/public_html/uploads/
     'UPLOAD_DIR' => '',

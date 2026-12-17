@@ -188,9 +188,9 @@ html.hf-login-lock, html.hf-login-lock body { overflow: hidden; }
     font-weight: 500;
 }
 .hf-login-alt a:hover, .hf-link:hover { color: var(--color-maroon, #7A1F3D); }
-.hf-link { background: none; border: 0; padding: .25rem; font: inherit; font-size: .9rem; cursor: pointer; }
+.hf-link { display: inline-block; background: none; border: 0; padding: .25rem; font: inherit; font-size: .9rem; line-height: 1.5; cursor: pointer; }
 .hf-link[disabled] { color: #B3AAAE; text-decoration: none; cursor: default; }
-.hf-login-alt--split { display: flex; justify-content: space-between; }
+.hf-login-alt--split { display: flex; justify-content: space-between; align-items: center; }
 .hf-login-forgot { margin: -.25rem 0 0; text-align: right; font-size: .82rem; }
 .hf-login-forgot a { color: var(--color-maroon, #7A1F3D); font-weight: 600; text-decoration: none; }
 .hf-login-foot { margin: 1.1rem 0 0; font-size: .85rem; color: var(--color-dark-muted, #666); }

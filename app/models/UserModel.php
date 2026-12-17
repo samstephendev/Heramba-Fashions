@@ -348,14 +348,41 @@ class UserModel
         return $row ?: null;
     }
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // Phone number + PIN login
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private static bool $pinColumnChecked = false;
+
+    /** Add users.pin_hash on databases created before PIN login existed. */
+    public function ensurePinColumn(): void
+    {
+        if (self::$pinColumnChecked) {
+            return;
+        }
+        $stmt = $this->db->query(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'pin_hash'"
+        );
+        if ((int) $stmt->fetchColumn() === 0) {
+            $this->db->exec(
+                "ALTER TABLE `users` ADD COLUMN `pin_hash` VARCHAR(255) NULL DEFAULT NULL
+                 COMMENT 'Hashed 4-digit login PIN (phone + PIN login)' AFTER `password_hash`"
+            );
+        }
+        self::$pinColumnChecked = true;
+    }
+
     /**
      * All accounts whose saved phone is this 10-digit Indian mobile number
      * (saved as 9876543210, +91 98765 43210, 091-9876543210 and so on).
      */
     public function findAllByMobile(string $mobile10): array
     {
+        $this->ensurePinColumn();
         $stmt = $this->db->prepare(
-            "SELECT id, full_name, email, phone, role, is_blocked, created_at
+            "SELECT id, full_name, email, phone, role, is_blocked, created_at,
+                    (pin_hash IS NOT NULL) AS has_pin
              FROM users
              WHERE phone IS NOT NULL
                AND RIGHT(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), 10) = :m
@@ -365,7 +392,78 @@ class UserModel
         return $stmt->fetchAll();
     }
 
-    /** Record a successful passwordless (mobile OTP) login. */
+    /**
+     * What the login popup should ask for next, for a mobile number.
+     *
+     * @return 'pin'|'new'|'no_pin'|'use_email'
+     */
+    public function mobileLoginStatus(string $mobile10): string
+    {
+        $matches = $this->findAllByMobile($mobile10);
+        if (!$matches) {
+            return 'new';
+        }
+        if (count($matches) > 1 || $matches[0]['role'] === 'admin') {
+            return 'use_email';
+        }
+        return (int) $matches[0]['has_pin'] === 1 ? 'pin' : 'no_pin';
+    }
+
+    /**
+     * Sign in with mobile number + PIN. Shares the per-account lockout and the
+     * per-IP throttle with email login, so wrong PINs lock the account the same way.
+     *
+     * @return array{ok:bool, user?:array, error?:string, use_email?:bool}
+     */
+    public function loginWithPin(string $mobile10, string $pin, string $ip): array
+    {
+        if ($this->tooManyFailuresFromIp($ip)) {
+            $mins = (int) ceil(LOGIN_LOCKOUT_SECONDS / 60);
+            return ['ok' => false, 'error' => "Too many failed attempts from your network. Try again in {$mins} minute(s)."];
+        }
+
+        $label = 'mobile:' . $mobile10;
+        $this->logAttempt($label, $ip);
+
+        $matches = $this->findAllByMobile($mobile10);
+        if (count($matches) !== 1 || $matches[0]['role'] === 'admin') {
+            return ['ok' => false, 'use_email' => true, 'error' => 'Please use Email login for this account.'];
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT id, full_name, email, phone, role, is_blocked, pin_hash, login_attempts, locked_until
+             FROM users WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => $matches[0]['id']]);
+        $user = $stmt->fetch();
+
+        if ((int) $user['is_blocked'] === 1) {
+            return ['ok' => false, 'error' => 'Your account has been suspended. Contact support.'];
+        }
+        if ($user['locked_until'] !== null && strtotime($user['locked_until']) > time()) {
+            $mins = (int) ceil((strtotime($user['locked_until']) - time()) / 60);
+            return ['ok' => false, 'error' => "Too many wrong tries. Your account is locked for {$mins} minute(s)."];
+        }
+        if ($user['pin_hash'] === null) {
+            return ['ok' => false, 'use_email' => true, 'error' => 'This account has no PIN yet. Log in with email, then set a PIN in My Account.'];
+        }
+
+        if (!password_verify($pin, $user['pin_hash'])) {
+            $attempts = (int) $user['login_attempts'] + 1;
+            $this->recordFailedAttempt((int) $user['id'], (int) $user['login_attempts']);
+            $left = LOGIN_MAX_ATTEMPTS - $attempts;
+            return ['ok' => false, 'error' => $left > 0
+                ? "Wrong PIN. {$left} " . ($left === 1 ? 'try' : 'tries') . ' left before your account is locked for a while.'
+                : 'Too many wrong tries. Your account is locked for ' . (int) ceil(LOGIN_LOCKOUT_SECONDS / 60) . ' minutes.'];
+        }
+
+        $this->touchLogin((int) $user['id'], $ip);
+        $this->logAttemptSuccess($label, $ip);
+        unset($user['pin_hash'], $user['login_attempts'], $user['locked_until']);
+        return ['ok' => true, 'user' => $user];
+    }
+
+    /** Record a successful login that did not go through login(). */
     public function touchLogin(int $userId, string $ip): void
     {
         $this->db->prepare(
@@ -375,34 +473,78 @@ class UserModel
     }
 
     /**
-     * Create a customer who signed up with a verified mobile number.
-     * They get a random password nobody knows; they can set their own later
-     * with "Forgot password" if they ever want to use email login.
+     * Create a customer who signs up with mobile number + PIN.
+     * They also get a random password nobody knows; "Forgot password" lets them
+     * set one later if they want to use email login.
      *
      * @return array{ok:bool, user_id?:int, error?:string}
      */
-    public function registerWithMobile(string $fullName, string $email, string $mobile10): array
+    public function registerWithMobile(string $fullName, string $email, string $mobile10, string $pin): array
     {
+        if (($pinError = Sanitize::pinError($pin)) !== null) {
+            return ['ok' => false, 'error' => $pinError];
+        }
+        if ($this->findAllByMobile($mobile10)) {
+            return ['ok' => false, 'error' => 'This mobile number already has an account. Please log in instead.'];
+        }
         $stmt = $this->db->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
         $stmt->execute([':email' => $email]);
         if ($stmt->fetch()) {
-            return ['ok' => false, 'error' => 'An account with this email already exists. Please use Email login instead.'];
+            return ['ok' => false, 'error' => 'An account with this email already exists. Log in with email, then add your number and a PIN in My Account.'];
         }
 
-        $hash = password_hash(bin2hex(random_bytes(24)), PASSWORD_ARGON2ID, [
-            'memory_cost' => 65536,
-            'time_cost'   => 4,
-            'threads'     => 1,
+        $opts = ['memory_cost' => 65536, 'time_cost' => 4, 'threads' => 1];
+        $this->db->prepare(
+            "INSERT INTO users (full_name, email, phone, password_hash, pin_hash, role)
+             VALUES (:name, :email, :phone, :hash, :pin, 'customer')"
+        )->execute([
+            ':name'  => $fullName,
+            ':email' => $email,
+            ':phone' => $mobile10,
+            ':hash'  => password_hash(bin2hex(random_bytes(24)), PASSWORD_ARGON2ID, $opts),
+            ':pin'   => password_hash($pin, PASSWORD_ARGON2ID, $opts),
         ]);
 
-        $this->db->prepare(
-            "INSERT INTO users (full_name, email, phone, password_hash, role)
-             VALUES (:name, :email, :phone, :hash, 'customer')"
-        )->execute([':name' => $fullName, ':email' => $email, ':phone' => $mobile10, ':hash' => $hash]);
-
         $userId = (int) $this->db->lastInsertId();
-        audit_log('USER_REGISTERED', ['email' => $email, 'via' => 'mobile_otp'], $userId);
+        audit_log('USER_REGISTERED', ['email' => $email, 'via' => 'mobile_pin'], $userId);
         return ['ok' => true, 'user_id' => $userId];
+    }
+
+    /** True when the user has a login PIN. */
+    public function hasPin(int $userId): bool
+    {
+        $this->ensurePinColumn();
+        $stmt = $this->db->prepare('SELECT pin_hash IS NOT NULL FROM users WHERE id = :id');
+        $stmt->execute([':id' => $userId]);
+        return (int) $stmt->fetchColumn() === 1;
+    }
+
+    /**
+     * Set or change the login PIN. The user proves it is them with their
+     * current PIN or their account password.
+     */
+    public function setPin(int $userId, string $currentSecret, string $newPin): array
+    {
+        if (($pinError = Sanitize::pinError($newPin)) !== null) {
+            return ['ok' => false, 'error' => $pinError];
+        }
+        $this->ensurePinColumn();
+        $stmt = $this->db->prepare('SELECT password_hash, pin_hash FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        $row = $stmt->fetch();
+
+        $ok = $row && $currentSecret !== '' && (
+            password_verify($currentSecret, $row['password_hash'])
+            || ($row['pin_hash'] !== null && password_verify($currentSecret, $row['pin_hash']))
+        );
+        if (!$ok) {
+            return ['ok' => false, 'error' => 'Your current PIN or password is incorrect.'];
+        }
+
+        $this->db->prepare('UPDATE users SET pin_hash = :h, updated_at = NOW() WHERE id = :id')
+            ->execute([':h' => password_hash($newPin, PASSWORD_ARGON2ID), ':id' => $userId]);
+        audit_log('USER_PIN_CHANGED', [], $userId);
+        return ['ok' => true];
     }
 
     /** Find user by email. Returns array or null. */

@@ -263,21 +263,6 @@ if (!defined('UPI_ID'))          define('UPI_ID',          (string)env_setting('
 if (!defined('CURRENCY'))        define('CURRENCY',        'INR');
 if (!defined('CURRENCY_SYMBOL')) define('CURRENCY_SYMBOL', '₹');
 
-// Mobile OTP login (SMS)
-// SMS_PROVIDER: 'log' writes codes to logs/sms.log (local testing only),
-//               'msg91' sends real SMS through MSG91 (needs the two MSG91 keys),
-//               'off' (or anything else) turns mobile OTP login off.
-$smsProvider = strtolower(trim((string)env_setting('SMS_PROVIDER', APP_ENV === 'local' ? 'log' : '', $fileConfig)));
-if (!in_array($smsProvider, ['', 'log', 'msg91'], true)) {
-    $smsProvider = '';
-}
-if ($smsProvider === 'log' && APP_ENV !== 'local') {
-    $smsProvider = ''; // never "send" codes to a log file on the live site
-}
-if (!defined('SMS_PROVIDER'))      define('SMS_PROVIDER',      $smsProvider);
-if (!defined('MSG91_AUTH_KEY'))    define('MSG91_AUTH_KEY',    (string)env_setting('MSG91_AUTH_KEY', '', $fileConfig));
-if (!defined('MSG91_TEMPLATE_ID')) define('MSG91_TEMPLATE_ID', (string)env_setting('MSG91_TEMPLATE_ID', '', $fileConfig));
-
 // Upload Directory
 $configuredUpload = (string)env_setting('UPLOAD_DIR', '', $fileConfig);
 if (empty($configuredUpload)) {

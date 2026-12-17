@@ -9,22 +9,22 @@
  *   - 'page' : rendered inline by login.php (fallback without JavaScript,
  *              ?next= redirects, failed email logins, admin sign-in).
  *
- * Panels: mobile number → OTP code → (new customers) name + email,
- * and Email login (email + password, posted to login.php as before).
+ * Panels: mobile number → 4-digit PIN (returning customers) or
+ * name + email + new PIN (new numbers), and Email login (email + password,
+ * posted to login.php as before).
  *
  * Optional variables set by the includer:
  *   $loginCardMode   'modal' | 'page'      (default 'modal')
  *   $loginNext       safe "/path" to return to after login
  *   $loginEmailValue email to pre-fill after a failed attempt
- *   $loginStartPanel 'phone' | 'email'     (falls back to 'email' when SMS is off)
+ *   $loginStartPanel 'phone' | 'email'     (default 'phone')
  *   $loginFlash      ['success' => [...], 'error' => [...]] for page mode
  */
 
 $loginCardMode   = ($loginCardMode ?? 'modal') === 'page' ? 'page' : 'modal';
 $loginNext       = (string) ($loginNext ?? '');
 $loginEmailValue = (string) ($loginEmailValue ?? '');
-$loginSmsOn      = sms_otp_enabled();
-$loginStartPanel = (($loginStartPanel ?? 'phone') === 'email' || !$loginSmsOn) ? 'email' : 'phone';
+$loginStartPanel = ($loginStartPanel ?? 'phone') === 'email' ? 'email' : 'phone';
 $loginFlash      = $loginFlash ?? ['success' => [], 'error' => []];
 $loginId         = $loginCardMode === 'modal' ? 'hf-login-modal' : 'hf-login-page';
 $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencode($loginNext) : '');
@@ -40,7 +40,7 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
     <div class="hf-login-card"
          <?php if ($loginCardMode === 'modal'): ?>role="dialog" aria-modal="true" aria-labelledby="<?= e($loginId) ?>-title"<?php endif; ?>
          data-hf-login
-         data-api="<?= e(url('/api/otp-login.php')) ?>"
+         data-api="<?= e(url('/api/phone-login.php')) ?>"
          data-csrf="<?= e(CSRF::token()) ?>"
          data-start="<?= e($loginStartPanel) ?>"
          data-done="<?= e($loginCardMode === 'page' ? url($loginNext !== '' ? $loginNext : '/account.php') : '') ?>">
@@ -85,7 +85,6 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
             <?php endforeach; ?>
         </div>
 
-        <?php if ($loginSmsOn): ?>
         <!-- ── Panel 1: mobile number ─────────────────────────────────── -->
         <form class="hf-login-panel" data-panel="phone" novalidate <?= $loginStartPanel === 'phone' ? '' : 'hidden' ?>>
             <div class="hf-phone-row">
@@ -95,38 +94,47 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
                        inputmode="numeric" autocomplete="tel-national" maxlength="16"
                        pattern="[6-9][0-9]{9}" placeholder="Mobile number" required>
             </div>
-            <button type="submit" class="hf-login-btn">Get OTP</button>
+            <button type="submit" class="hf-login-btn">Continue</button>
             <p class="hf-login-alt">
                 <a href="<?= e(url('/login.php?method=email')) ?>" data-go="email">Email login</a>
             </p>
         </form>
 
-        <!-- ── Panel 2: one-time code ──────────────────────────────────── -->
-        <form class="hf-login-panel" data-panel="otp" novalidate hidden>
-            <p class="hf-login-note">Enter the 6-digit code sent to <strong data-hf-masked></strong></p>
-            <label class="hf-sr" for="<?= e($loginId) ?>-code">6-digit code</label>
-            <input class="hf-input hf-input--code" id="<?= e($loginId) ?>-code" name="code" type="text"
-                   inputmode="numeric" autocomplete="one-time-code" maxlength="6"
-                   pattern="[0-9]{6}" placeholder="••••••" required>
-            <button type="submit" class="hf-login-btn">Verify &amp; Login</button>
+        <!-- ── Panel 2: PIN (returning customer) ─────────────────────────── -->
+        <form class="hf-login-panel" data-panel="pin" novalidate hidden>
+            <p class="hf-login-note">Welcome back! Enter the PIN for <strong data-hf-masked></strong></p>
+            <label class="hf-sr" for="<?= e($loginId) ?>-pin">4-digit PIN</label>
+            <input class="hf-input hf-input--code" id="<?= e($loginId) ?>-pin" name="pin" type="password"
+                   inputmode="numeric" autocomplete="current-password" maxlength="4"
+                   pattern="[0-9]{4}" placeholder="••••" required>
+            <button type="submit" class="hf-login-btn">Login</button>
             <p class="hf-login-alt hf-login-alt--split">
                 <button type="button" class="hf-link" data-go="phone">Change number</button>
-                <button type="button" class="hf-link" data-hf-resend disabled>Resend code</button>
+                <a class="hf-link" href="<?= e(url('/forgot-password.php')) ?>" data-go="forgot">Forgot PIN?</a>
             </p>
         </form>
 
-        <!-- ── Panel 3: new customer details ───────────────────────────── -->
+        <!-- ── Panel 3: new customer (name, email, new PIN) ─────────────── -->
         <form class="hf-login-panel" data-panel="profile" novalidate hidden>
-            <p class="hf-login-note">Number verified. Just tell us who you are to finish.</p>
+            <p class="hf-login-note">New here? Create your account for <strong data-hf-masked></strong></p>
             <label class="hf-label" for="<?= e($loginId) ?>-name">Your name</label>
             <input class="hf-input" id="<?= e($loginId) ?>-name" name="full_name" type="text"
                    autocomplete="name" maxlength="120" required>
             <label class="hf-label" for="<?= e($loginId) ?>-pemail">Email address</label>
             <input class="hf-input" id="<?= e($loginId) ?>-pemail" name="email" type="email"
                    autocomplete="email" placeholder="For order updates and invoices" required>
+            <label class="hf-label" for="<?= e($loginId) ?>-newpin">Choose a 4-digit PIN</label>
+            <input class="hf-input" id="<?= e($loginId) ?>-newpin" name="pin" type="password"
+                   inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}"
+                   placeholder="You'll use it to log in" required>
+            <label class="hf-label" for="<?= e($loginId) ?>-newpin2">Confirm PIN</label>
+            <input class="hf-input" id="<?= e($loginId) ?>-newpin2" name="pin_confirm" type="password"
+                   inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required>
             <button type="submit" class="hf-login-btn">Create account</button>
+            <p class="hf-login-alt">
+                <button type="button" class="hf-link" data-go="phone">Change number</button>
+            </p>
         </form>
-        <?php endif; ?>
 
         <!-- ── Email login (posts to login.php as before) ─────────────────── -->
         <form class="hf-login-panel" data-panel="email" method="POST"
@@ -144,11 +152,9 @@ $loginEmailAction = url('/login.php') . ($loginNext !== '' ? '?next=' . urlencod
                    placeholder="Your password" autocomplete="current-password" required>
             <p class="hf-login-forgot"><a href="<?= e(url('/forgot-password.php')) ?>">Forgot password?</a></p>
             <button type="submit" class="hf-login-btn">Sign In</button>
-            <?php if ($loginSmsOn): ?>
             <p class="hf-login-alt">
                 <a href="<?= e(url('/login.php')) ?>" data-go="phone">Login with mobile number</a>
             </p>
-            <?php endif; ?>
         </form>
 
         <p class="hf-login-foot">

@@ -62,7 +62,6 @@ require_once APP_ROOT . '/helpers/sanitize.php';
 require_once APP_ROOT . '/helpers/flash.php';
 require_once APP_ROOT . '/helpers/audit.php';
 require_once APP_ROOT . '/helpers/mail.php';
-require_once APP_ROOT . '/helpers/sms.php';
 
 // Dynamic model autoloader
 spl_autoload_register(function (string $class): void {

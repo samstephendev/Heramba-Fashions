@@ -344,22 +344,15 @@ Append `&format=json` or send header `Accept: application/json` for machine-read
 
 ---
 
-## Login Popup & Mobile OTP Login
+## Login Popup & Phone + PIN Login
 
 Signed-out visitors see a login popup on the first page of each visit (it stays closed after they dismiss it, until they come back in a new browser session). The "Log In" links open the same popup, and `/login.php` shows the same card inline.
 
-* **Mobile number + OTP**: customers enter their 10-digit number next to the `+91` box, get a 6-digit code by SMS and are signed in. A number with no account asks for name and email once and creates the account. Staff (admin) numbers are refused here: admins always use email + password.
-* **Email login**: the email + password form (with the show/hide eye) posts to `login.php` exactly as before.
+* **Mobile number + PIN**: customers type their 10-digit number next to the `+91` box and tap Continue. A returning customer then enters their 4-digit PIN. A new number asks for name, email and a new PIN, and creates the account. No SMS service is needed.
+* **Email login**: the email + password form (with the show/hide eye) posts to `login.php` exactly as before. Admins always log in this way; admin numbers are refused in the phone step.
+* **My Account → Profile** has a "Set / Change Login PIN" card (confirm with current PIN or account password). Forgot PIN: log in with email ("Forgot password?" if needed), then set a new PIN there.
 
-Settings (env var or `config.php`):
-
-| Setting | Value |
-|---|---|
-| `SMS_PROVIDER` | `log` (default locally: codes go to `logs/sms.log`), `msg91` (real SMS), `off` (default in production: email login only) |
-| `MSG91_AUTH_KEY` | Auth key from your MSG91 account |
-| `MSG91_TEMPLATE_ID` | ID of a DLT-approved OTP SMS template in MSG91 (the code is passed in as the OTP variable) |
-
-Codes expire after 5 minutes, allow 5 tries, and sending is limited (30 s between sends, 5 per number and 15 per IP per hour). They live in the `phone_otps` table, which the site creates on first use (or run `sql/updates/add-phone-otps.sql`).
+Security: PINs are hashed with Argon2id (`users.pin_hash`). Wrong PINs share the email login lockout (5 wrong tries lock the account for 15 minutes) and the per-IP throttle; easy PINs like `1111` or `1234` are refused; number look-ups are capped at 20 an hour per browser session. The site adds the `pin_hash` column by itself on first use, or run `sql/updates/add-login-pin.sql`.
 
 ## Security Architecture
 

@@ -4,7 +4,8 @@
  *  - Opens the login popup automatically on the first page a signed-out
  *    visitor sees in each browser visit (sessionStorage), and whenever a
  *    plain "Log In" link is clicked.
- *  - Mobile number → OTP → (new customers) name + email, via /api/otp-login.php.
+ *  - Mobile number → 4-digit PIN (returning customers) or name + email +
+ *    new PIN (new numbers), via /api/phone-login.php.
  *  - "Email login" switches to the email + password form, which posts to
  *    login.php exactly as before.
  */
@@ -25,7 +26,6 @@
         this.msg = $(card, '[data-hf-msg]');
         this.title = $(card, '[data-hf-title]');
         this.panels = {};
-        this.timer = null;
         var self = this;
 
         $all(card, '[data-panel]').forEach(function (p) { self.panels[p.getAttribute('data-panel')] = p; });
@@ -33,6 +33,12 @@
         $all(card, '[data-go]').forEach(function (el) {
             el.addEventListener('click', function (ev) {
                 var target = el.getAttribute('data-go');
+                if (target === 'forgot' && self.panels.email) {
+                    ev.preventDefault();
+                    self.show('email', true);
+                    self.say('Forgot your PIN? Log in with your email (use "Forgot password?" if needed), then set a new PIN in My Account.', true);
+                    return;
+                }
                 if (!self.panels[target]) return; // let the link navigate
                 ev.preventDefault();
                 self.clearMsg();
@@ -40,18 +46,22 @@
             });
         });
 
-        if (this.panels.phone) this.panels.phone.addEventListener('submit', function (ev) { ev.preventDefault(); self.sendCode(); });
-        if (this.panels.otp) {
-            this.panels.otp.addEventListener('submit', function (ev) { ev.preventDefault(); self.verifyCode(); });
-            var code = this.panels.otp.elements.code;
-            code.addEventListener('input', function () {
-                code.value = code.value.replace(/\D/g, '').slice(0, 6);
-                if (code.value.length === 6) self.verifyCode();
+        if (this.panels.phone) this.panels.phone.addEventListener('submit', function (ev) { ev.preventDefault(); self.checkNumber(); });
+        if (this.panels.pin) {
+            this.panels.pin.addEventListener('submit', function (ev) { ev.preventDefault(); self.loginPin(); });
+            var pin = this.panels.pin.elements.pin;
+            pin.addEventListener('input', function () {
+                pin.value = pin.value.replace(/\D/g, '').slice(0, 4);
+                if (pin.value.length === 4) self.loginPin();
             });
-            var resend = $(this.panels.otp, '[data-hf-resend]');
-            resend.addEventListener('click', function () { self.sendCode(true); });
         }
-        if (this.panels.profile) this.panels.profile.addEventListener('submit', function (ev) { ev.preventDefault(); self.register(); });
+        if (this.panels.profile) {
+            this.panels.profile.addEventListener('submit', function (ev) { ev.preventDefault(); self.register(); });
+            ['pin', 'pin_confirm'].forEach(function (n) {
+                var f = self.panels.profile.elements[n];
+                f.addEventListener('input', function () { f.value = f.value.replace(/\D/g, '').slice(0, 4); });
+            });
+        }
 
         var mobile = this.panels.phone && this.panels.phone.elements.mobile;
         if (mobile) {
@@ -67,7 +77,9 @@
     LoginCard.prototype.show = function (name, focus) {
         var self = this;
         Object.keys(this.panels).forEach(function (k) { self.panels[k].hidden = (k !== name); });
-        if (this.title) this.title.textContent = name === 'profile' ? 'Almost there' : 'Login';
+        if (this.title) this.title.textContent = name === 'profile' ? 'Sign up' : 'Login';
+        var foot = $(this.card, '.hf-login-foot');
+        if (foot) foot.hidden = (name === 'profile');
         if (focus) {
             var first = $(this.panels[name], 'input:not([type=hidden])');
             if (first) setTimeout(function () { first.focus(); }, 30);
@@ -130,78 +142,70 @@
         }, 500);
     };
 
-    LoginCard.prototype.startResendTimer = function (seconds) {
-        var btn = $(this.panels.otp, '[data-hf-resend]');
-        var left = seconds || 30;
-        clearInterval(this.timer);
-        btn.disabled = true;
-        btn.textContent = 'Resend in ' + left + 's';
-        this.timer = setInterval(function () {
-            left -= 1;
-            if (left <= 0) {
-                clearInterval(this.timer);
-                btn.disabled = false;
-                btn.textContent = 'Resend code';
-            } else {
-                btn.textContent = 'Resend in ' + left + 's';
-            }
-        }.bind(this), 1000);
-    };
-
-    LoginCard.prototype.sendCode = function (isResend) {
+    LoginCard.prototype.checkNumber = function () {
         var self = this;
         var form = this.panels.phone;
         var mobile = form.elements.mobile;
         var digits = mobile.value.replace(/\D/g, '');
         if (!/^[6-9]\d{9}$/.test(digits)) {
             mobile.setAttribute('aria-invalid', 'true');
-            this.show('phone', true);
             this.say('Please enter a valid 10-digit mobile number.');
+            mobile.focus();
             return;
         }
-        var activeForm = isResend ? this.panels.otp : form;
-        this.busy(activeForm, true);
-        this.post({ step: 'send', mobile: digits }).then(function (res) {
-            self.busy(activeForm, false);
+        this.busy(form, true);
+        this.post({ step: 'check', mobile: digits }).then(function (res) {
+            self.busy(form, false);
             if (!res.ok) { self.handleError(res); return; }
-            $(self.panels.otp, '[data-hf-masked]').textContent = res.masked || ('+91 ' + digits);
-            self.panels.otp.elements.code.value = '';
-            self.show('otp', true);
-            self.say(res.dev_hint ? 'Code sent. ' + res.dev_hint + '.' : 'We have sent a 6-digit code by SMS.', true);
-            self.startResendTimer(res.resend_in);
+            $all(self.card, '[data-hf-masked]').forEach(function (el) { el.textContent = res.masked || ('+91 ' + digits); });
+            self.clearMsg();
+            if (res.status === 'pin') {
+                self.panels.pin.elements.pin.value = '';
+                self.show('pin', true);
+            } else {
+                self.show('profile', true);
+            }
         });
     };
 
-    LoginCard.prototype.verifyCode = function () {
+    LoginCard.prototype.loginPin = function () {
         var self = this;
-        var form = this.panels.otp;
-        var code = form.elements.code.value.replace(/\D/g, '');
-        if (code.length !== 6) { this.say('Please enter the 6-digit code.'); return; }
+        var form = this.panels.pin;
+        var pin = form.elements.pin.value.replace(/\D/g, '');
+        if (pin.length !== 4) { this.say('Please enter your 4-digit PIN.'); return; }
         if (form.dataset.sending === '1') return;
         form.dataset.sending = '1';
         this.busy(form, true);
-        this.post({ step: 'verify', code: code }).then(function (res) {
+        this.post({ step: 'login', pin: pin }).then(function (res) {
             form.dataset.sending = '';
             self.busy(form, false);
-            if (!res.ok) { self.handleError(res); form.elements.code.select(); return; }
-            if (res.logged_in) { self.finish(); return; }
-            if (res.needs_profile) { self.clearMsg(); self.show('profile', true); }
+            if (!res.ok) {
+                form.elements.pin.value = '';
+                self.handleError(res);
+                if (!res.use_email && !res.restart) form.elements.pin.focus();
+                return;
+            }
+            self.finish();
         });
     };
 
     LoginCard.prototype.register = function () {
         var self = this;
         var form = this.panels.profile;
-        var name = form.elements.full_name.value.trim();
-        var email = form.elements.email.value.trim();
-        if (name.length < 2) { this.say('Please enter your name.'); form.elements.full_name.focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.say('Please enter a valid email address.'); form.elements.email.focus(); return; }
+        var el = form.elements;
+        var name = el.full_name.value.trim();
+        var email = el.email.value.trim();
+        if (name.length < 2) { this.say('Please enter your name.'); el.full_name.focus(); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.say('Please enter a valid email address.'); el.email.focus(); return; }
+        if (!/^\d{4}$/.test(el.pin.value)) { this.say('Please choose a 4-digit PIN.'); el.pin.focus(); return; }
+        if (el.pin.value !== el.pin_confirm.value) { this.say('The two PINs do not match.'); el.pin_confirm.focus(); return; }
         this.busy(form, true);
-        this.post({ step: 'register', full_name: name, email: email }).then(function (res) {
-            self.busy(form, false);
-            if (!res.ok) { self.handleError(res); return; }
-            self.finish();
-        });
+        this.post({ step: 'register', full_name: name, email: email, pin: el.pin.value, pin_confirm: el.pin_confirm.value })
+            .then(function (res) {
+                self.busy(form, false);
+                if (!res.ok) { self.handleError(res); return; }
+                self.finish();
+            });
     };
 
     // ── Popup wrapper ────────────────────────────────────────────────────
