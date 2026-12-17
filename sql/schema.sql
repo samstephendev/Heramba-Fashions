@@ -22,6 +22,7 @@ DROP TABLE IF EXISTS `subscribers`;
 DROP TABLE IF EXISTS `messages`;
 DROP TABLE IF EXISTS `banners`;
 DROP TABLE IF EXISTS `password_resets`;
+DROP TABLE IF EXISTS `phone_otps`;
 DROP TABLE IF EXISTS `login_attempts`;
 DROP TABLE IF EXISTS `audit_log`;
 DROP TABLE IF EXISTS `settings`;
@@ -479,6 +480,26 @@ CREATE TABLE `password_resets` (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci
   COMMENT='Expiring password reset tokens';
+
+-- =============================================================================
+-- TABLE: phone_otps (mobile number login codes)
+-- =============================================================================
+CREATE TABLE `phone_otps` (
+  `id`         BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  `phone`      CHAR(10)         NOT NULL,
+  `code_hash`  VARCHAR(255)     NOT NULL,
+  `attempts`   TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `ip`         VARCHAR(45)      NOT NULL DEFAULT '',
+  `expires_at` DATETIME         NOT NULL,
+  `used_at`    DATETIME             NULL DEFAULT NULL,
+  `created_at` DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_phone_otps_phone` (`phone`, `created_at`),
+  KEY `idx_phone_otps_ip` (`ip`, `created_at`)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci
+  COMMENT='One-time codes for mobile number login';
 
 -- =============================================================================
 -- TABLE: banners (hero slider and promo banners)

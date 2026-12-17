@@ -348,6 +348,63 @@ class UserModel
         return $row ?: null;
     }
 
+    /**
+     * All accounts whose saved phone is this 10-digit Indian mobile number
+     * (saved as 9876543210, +91 98765 43210, 091-9876543210 and so on).
+     */
+    public function findAllByMobile(string $mobile10): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT id, full_name, email, phone, role, is_blocked, created_at
+             FROM users
+             WHERE phone IS NOT NULL
+               AND RIGHT(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), 10) = :m
+             ORDER BY id ASC"
+        );
+        $stmt->execute([':m' => $mobile10]);
+        return $stmt->fetchAll();
+    }
+
+    /** Record a successful passwordless (mobile OTP) login. */
+    public function touchLogin(int $userId, string $ip): void
+    {
+        $this->db->prepare(
+            'UPDATE users SET login_attempts=0, locked_until=NULL,
+             last_login_at=NOW(), last_login_ip=:ip WHERE id=:id'
+        )->execute([':ip' => substr($ip, 0, 45), ':id' => $userId]);
+    }
+
+    /**
+     * Create a customer who signed up with a verified mobile number.
+     * They get a random password nobody knows; they can set their own later
+     * with "Forgot password" if they ever want to use email login.
+     *
+     * @return array{ok:bool, user_id?:int, error?:string}
+     */
+    public function registerWithMobile(string $fullName, string $email, string $mobile10): array
+    {
+        $stmt = $this->db->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+        $stmt->execute([':email' => $email]);
+        if ($stmt->fetch()) {
+            return ['ok' => false, 'error' => 'An account with this email already exists. Please use Email login instead.'];
+        }
+
+        $hash = password_hash(bin2hex(random_bytes(24)), PASSWORD_ARGON2ID, [
+            'memory_cost' => 65536,
+            'time_cost'   => 4,
+            'threads'     => 1,
+        ]);
+
+        $this->db->prepare(
+            "INSERT INTO users (full_name, email, phone, password_hash, role)
+             VALUES (:name, :email, :phone, :hash, 'customer')"
+        )->execute([':name' => $fullName, ':email' => $email, ':phone' => $mobile10, ':hash' => $hash]);
+
+        $userId = (int) $this->db->lastInsertId();
+        audit_log('USER_REGISTERED', ['email' => $email, 'via' => 'mobile_otp'], $userId);
+        return ['ok' => true, 'user_id' => $userId];
+    }
+
     /** Find user by email. Returns array or null. */
     public function findByEmail(string $email): ?array
     {

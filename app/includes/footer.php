@@ -212,9 +212,29 @@ $fbUrl    = (string)$settingModel->get('facebook_url', 'https://facebook.com/her
     <span class="toast-msg">Item added to cart!</span>
 </div>
 
+<!-- ── 4b. Login popup (signed-out visitors; opens on arrival) ──────────── -->
+<?php
+$hfNoLoginPopup = ['login.php', 'register.php', 'forgot-password.php', 'reset-password.php', 'setup-admin.php', 'logout.php'];
+$hfLoginPopup   = !Session::isLoggedIn() && !in_array(basename((string)($_SERVER['SCRIPT_NAME'] ?? '')), $hfNoLoginPopup, true);
+if ($hfLoginPopup) {
+    // Return to this same page after an email login (path relative to SITE_URL)
+    $hfBasePath = rtrim((string) parse_url(SITE_URL, PHP_URL_PATH), '/');
+    $hfReqUri   = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+    if ($hfBasePath !== '' && str_starts_with($hfReqUri, $hfBasePath . '/')) {
+        $hfReqUri = substr($hfReqUri, strlen($hfBasePath));
+    }
+    $loginCardMode = 'modal';
+    $loginNext     = (str_starts_with($hfReqUri, '/') && !str_starts_with($hfReqUri, '//') && !preg_match('/[\r\n\0\\\\]/', $hfReqUri)) ? $hfReqUri : '';
+    require APP_ROOT . '/includes/login-modal.php';
+}
+?>
+
 <!-- ── 5. Global Vanilla JS ──────────────────────────────────────────────── -->
 <script src="<?= e(asset('js/main.js') . '?v=' . (@filemtime(BASE_ROOT . '/public_html/assets/js/main.js') ?: '1')) ?>"></script>
 <script src="<?= e(asset('js/password-fields.js') . '?v=' . (@filemtime(BASE_ROOT . '/public_html/assets/js/password-fields.js') ?: '1')) ?>"></script>
+<?php if ($hfLoginPopup || isset($hfLoginCardOnPage)): ?>
+<script src="<?= e(asset_v('/assets/js/login-modal.js')) ?>"></script>
+<?php endif; ?>
 <?php if (isset($extraScripts)) echo $extraScripts; ?>
 
 </body>

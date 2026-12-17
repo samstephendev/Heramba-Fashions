@@ -344,6 +344,23 @@ Append `&format=json` or send header `Accept: application/json` for machine-read
 
 ---
 
+## Login Popup & Mobile OTP Login
+
+Signed-out visitors see a login popup on the first page of each visit (it stays closed after they dismiss it, until they come back in a new browser session). The "Log In" links open the same popup, and `/login.php` shows the same card inline.
+
+* **Mobile number + OTP**: customers enter their 10-digit number next to the `+91` box, get a 6-digit code by SMS and are signed in. A number with no account asks for name and email once and creates the account. Staff (admin) numbers are refused here: admins always use email + password.
+* **Email login**: the email + password form (with the show/hide eye) posts to `login.php` exactly as before.
+
+Settings (env var or `config.php`):
+
+| Setting | Value |
+|---|---|
+| `SMS_PROVIDER` | `log` (default locally: codes go to `logs/sms.log`), `msg91` (real SMS), `off` (default in production: email login only) |
+| `MSG91_AUTH_KEY` | Auth key from your MSG91 account |
+| `MSG91_TEMPLATE_ID` | ID of a DLT-approved OTP SMS template in MSG91 (the code is passed in as the OTP variable) |
+
+Codes expire after 5 minutes, allow 5 tries, and sending is limited (30 s between sends, 5 per number and 15 per IP per hour). They live in the `phone_otps` table, which the site creates on first use (or run `sql/updates/add-phone-otps.sql`).
+
 ## Security Architecture
 
 The application implements a defense-in-depth security model:

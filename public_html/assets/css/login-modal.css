@@ -1,0 +1,222 @@
+/*
+ * Heramba Fashion — Login card (popup + /login.php)
+ * ==================================================
+ * Centered card over a blurred page, logo on top, serif "Login" heading with a
+ * gold divider, +91 box beside the mobile field, decorative rings and blobs.
+ * Brand colours: maroon #7A1F3D, gold #C9A24B, cream #FFF9F3.
+ */
+
+/* ── Overlay (popup mode) ───────────────────────────────────────────── */
+.hf-login-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: rgba(43, 18, 28, 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    overflow-y: auto;
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+.hf-login-overlay[hidden] { display: none; }
+.hf-login-overlay.is-open { opacity: 1; }
+.hf-login-overlay .hf-login-card {
+    transform: translateY(14px) scale(.97);
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+    margin: auto;
+}
+.hf-login-overlay.is-open .hf-login-card { transform: none; }
+html.hf-login-lock, html.hf-login-lock body { overflow: hidden; }
+
+/* ── Inline (login page) ────────────────────────────────────────────── */
+.hf-login-inline {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: var(--color-cream, #FFF9F3);
+}
+
+/* ── Card ───────────────────────────────────────────────────────────── */
+.hf-login-card {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    padding: 1.75rem 1.75rem 1.5rem;
+    border-radius: 28px;
+    background: linear-gradient(170deg, #FFF8F4 0%, #FCEDEF 100%);
+    box-shadow: 0 24px 60px rgba(88, 18, 41, 0.28), 0 2px 8px rgba(88, 18, 41, 0.10);
+    overflow: hidden;
+    text-align: center;
+    font-family: var(--font-sans, 'Poppins', system-ui, sans-serif);
+    color: var(--color-dark, #2B2B2B);
+    isolation: isolate;
+}
+.hf-login-card > *:not(.hf-deco) { position: relative; z-index: 1; }
+
+/* Decorative blobs, rings and sparkles */
+.hf-deco { position: absolute; pointer-events: none; z-index: 0; }
+.hf-deco--blob-tr { width: 150px; height: 150px; top: -55px; right: -45px; border-radius: 50%; background: rgba(163, 52, 90, 0.16); }
+.hf-deco--blob-l  { width: 130px; height: 150px; top: 42%; left: -80px; border-radius: 50%; background: rgba(163, 52, 90, 0.14); }
+.hf-deco--blob-br { width: 90px; height: 90px; bottom: -45px; right: -30px; border-radius: 50%; background: rgba(163, 52, 90, 0.14); }
+.hf-deco--ring-tl { width: 90px; height: 90px; top: -45px; left: -25px; border-radius: 50%; border: 3px solid var(--color-gold, #C9A24B); }
+.hf-deco--ring-r  { width: 70px; height: 70px; top: 52%; right: -38px; border-radius: 50%; border: 3px solid var(--color-gold, #C9A24B); }
+.hf-deco--ring-bl { width: 60px; height: 60px; bottom: -32px; left: -18px; border-radius: 50%; border: 3px solid var(--color-gold, #C9A24B); }
+.hf-spark { color: var(--color-gold, #C9A24B); font-size: 1rem; line-height: 1; }
+.hf-spark--1 { top: 32px; left: 24%; font-size: .8rem; }
+.hf-spark--2 { top: 92px; left: 32px; font-size: 1.15rem; }
+.hf-spark--3 { top: 108px; right: 34px; font-size: .95rem; }
+
+/* Close button */
+.hf-login-close {
+    position: absolute !important;
+    top: 16px;
+    right: 16px;
+    z-index: 3 !important;
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--color-maroon, #7A1F3D);
+    box-shadow: 0 4px 14px rgba(88, 18, 41, 0.18);
+    cursor: pointer;
+    transition: transform .15s ease, background-color .15s ease;
+}
+.hf-login-close:hover { transform: rotate(90deg); background: #FFF4F2; }
+.hf-login-close:focus-visible { outline: 3px solid var(--color-gold, #C9A24B); outline-offset: 2px; }
+
+/* Logo + heading */
+.hf-login-logo { display: flex; justify-content: center; margin: .25rem 0 .5rem; }
+.hf-login-logo img {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    box-shadow: 0 8px 24px rgba(122, 31, 61, 0.22);
+}
+.hf-login-title {
+    margin: .35rem 0 .35rem;
+    font-family: var(--font-heading, 'Playfair Display', Georgia, serif);
+    font-size: 2.15rem;
+    font-weight: 700;
+    color: var(--color-maroon, #7A1F3D);
+    line-height: 1.15;
+}
+.hf-login-divider { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 0 auto 1.25rem; }
+.hf-login-divider span { display: block; width: 92px; height: 2px; background: var(--color-gold, #C9A24B); border-radius: 2px; }
+.hf-login-divider i { display: block; width: 8px; height: 8px; background: var(--color-gold, #C9A24B); transform: rotate(45deg); }
+
+/* Messages */
+.hf-login-msg:empty { display: none; }
+.hf-login-msg p { margin: 0 0 .9rem; padding: .6rem .85rem; border-radius: 12px; font-size: .86rem; text-align: left; }
+.hf-login-msg__err { background: #FCE3E6; color: #8A1C2E; border: 1px solid #F3C2CA; }
+.hf-login-msg__ok  { background: #E5F3EA; color: #1F5E3A; border: 1px solid #BFE0CB; }
+
+/* Panels + inputs */
+.hf-login-panel { display: flex; flex-direction: column; gap: .7rem; text-align: left; }
+.hf-login-panel[hidden] { display: none; }
+.hf-phone-row { display: flex; gap: .75rem; align-items: stretch; }
+.hf-cc {
+    flex: 0 0 auto;
+    min-width: 74px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 .9rem;
+    border: 1.5px solid #EBC9D3;
+    border-radius: 14px;
+    background: #fff;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--color-maroon, #7A1F3D);
+}
+.hf-input {
+    width: 100%;
+    min-height: 54px;
+    padding: .7rem 1rem;
+    border: 1.5px solid var(--color-maroon, #7A1F3D);
+    border-radius: 14px;
+    background: #fff;
+    font: inherit;
+    font-size: 1.05rem;
+    color: var(--color-dark, #2B2B2B);
+    box-sizing: border-box;
+    outline: none;
+    transition: box-shadow .2s, border-color .2s;
+}
+.hf-input::placeholder { color: #9A8F94; }
+.hf-input:focus { box-shadow: 0 0 0 4px rgba(122, 31, 61, 0.12); }
+.hf-input[aria-invalid="true"] { border-color: #C0263C; }
+.hf-input--code { text-align: center; letter-spacing: .6em; font-size: 1.35rem; font-weight: 600; padding-left: 1.6rem; }
+.hf-phone-row .hf-input { flex: 1 1 auto; min-width: 0; }
+.hf-label { font-size: .82rem; font-weight: 600; color: var(--color-dark, #2B2B2B); margin-bottom: -.35rem; }
+.hf-login-note { margin: 0; font-size: .9rem; color: var(--color-dark-muted, #666); text-align: center; }
+.hf-login-note strong { color: var(--color-maroon, #7A1F3D); white-space: nowrap; }
+
+.hf-login-btn {
+    min-height: 50px;
+    margin-top: .2rem;
+    border: 0;
+    border-radius: 50px;
+    background: var(--color-maroon, #7A1F3D);
+    color: #fff;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    cursor: pointer;
+    transition: background-color .2s, opacity .2s;
+}
+.hf-login-btn:hover { background: var(--color-maroon-dark, #581229); }
+.hf-login-btn:focus-visible { outline: 3px solid var(--color-gold, #C9A24B); outline-offset: 2px; }
+.hf-login-btn[disabled] { opacity: .6; cursor: progress; }
+
+.hf-login-alt { margin: .35rem 0 0; text-align: center; font-size: .98rem; }
+.hf-login-alt a,
+.hf-link {
+    color: #6E6470;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 500;
+}
+.hf-login-alt a:hover, .hf-link:hover { color: var(--color-maroon, #7A1F3D); }
+.hf-link { background: none; border: 0; padding: .25rem; font: inherit; font-size: .9rem; cursor: pointer; }
+.hf-link[disabled] { color: #B3AAAE; text-decoration: none; cursor: default; }
+.hf-login-alt--split { display: flex; justify-content: space-between; }
+.hf-login-forgot { margin: -.25rem 0 0; text-align: right; font-size: .82rem; }
+.hf-login-forgot a { color: var(--color-maroon, #7A1F3D); font-weight: 600; text-decoration: none; }
+.hf-login-foot { margin: 1.1rem 0 0; font-size: .85rem; color: var(--color-dark-muted, #666); }
+.hf-login-foot a { color: var(--color-maroon, #7A1F3D); font-weight: 600; text-decoration: none; }
+
+.hf-sr {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0);
+    white-space: nowrap; border: 0;
+}
+
+/* Small phones */
+@media (max-width: 380px) {
+    .hf-login-card { padding: 1.5rem 1.1rem 1.25rem; border-radius: 24px; }
+    .hf-login-logo img { width: 124px; height: 124px; }
+    .hf-login-title { font-size: 1.9rem; }
+    .hf-cc { min-width: 62px; padding: 0 .6rem; }
+    .hf-login-divider span { width: 70px; }
+}
+/* Short screens (landscape phones): keep the card scrollable and compact */
+@media (max-height: 640px) {
+    .hf-login-overlay { align-items: flex-start; }
+    .hf-login-logo img { width: 96px; height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hf-login-overlay, .hf-login-overlay .hf-login-card, .hf-login-close { transition: none; }
+}
