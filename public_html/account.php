@@ -96,6 +96,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // ── 2b. Set / change login PIN (phone number + PIN login) ───────────────
+    if ($action === 'set_pin') {
+        $current = (string) ($_POST['current_secret'] ?? '');
+        $newPin  = (string) ($_POST['new_pin'] ?? '');
+        $confirm = (string) ($_POST['confirm_pin'] ?? '');
+
+        if ($current === '' || $newPin === '' || $confirm === '') {
+            Session::flash('error', 'Please fill in all the PIN fields.');
+        } elseif (!hash_equals($newPin, $confirm)) {
+            Session::flash('error', 'The new PINs do not match.');
+        } else {
+            $result = $userModel->setPin($userId, $current, $newPin);
+            if ($result['ok']) {
+                Session::flash('success', 'Your login PIN has been saved.');
+            } else {
+                Session::flash('error', $result['error'] ?? 'Could not save your PIN.');
+            }
+        }
+        header('Location: ' . url('/account.php?tab=profile'));
+        exit;
+    }
+
     // ── 3. Add Address ───────────────────────────────────────────────────────
     if ($action === 'add_address') {
         $country = trim($_POST['country'] ?? 'India');
@@ -437,6 +459,38 @@ require_once APP_ROOT . '/includes/header.php';
             </p>
         </div>
 
+    </div>
+
+    <!-- Login PIN (phone number + PIN login) -->
+    <?php $hasPin = $userModel->hasPin($userId); ?>
+    <div class="acct-card" style="margin-top:1.5rem;">
+        <h3><?= $hasPin ? 'Change Login PIN' : 'Set a Login PIN' ?></h3>
+        <p style="font-size:0.88rem;color:#777;margin:0 0 1rem;">
+            <?php if (!empty($user['phone'])): ?>
+                Log in quickly with your mobile number <strong><?= e($user['phone']) ?></strong> and a 4-digit PIN.
+            <?php else: ?>
+                Add your phone number above first, then set a PIN to log in with your mobile number.
+            <?php endif; ?>
+        </p>
+        <form method="POST" action="<?= url('/account.php?tab=profile') ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="set_pin">
+            <div class="fg">
+                <label for="current_secret"><?= $hasPin ? 'Current PIN or account password' : 'Account password' ?></label>
+                <input type="password" id="current_secret" name="current_secret" required autocomplete="current-password">
+            </div>
+            <div class="fg">
+                <label for="new_pin">New 4-digit PIN</label>
+                <input type="password" id="new_pin" name="new_pin" required inputmode="numeric"
+                       pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="e.g. not 1234 or 1111">
+            </div>
+            <div class="fg">
+                <label for="confirm_pin">Confirm new PIN</label>
+                <input type="password" id="confirm_pin" name="confirm_pin" required inputmode="numeric"
+                       pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+            </div>
+            <button type="submit" class="btn-primary">Save PIN</button>
+        </form>
     </div>
 
     <!-- ════════════════════════════════════════════════════════════════════ -->

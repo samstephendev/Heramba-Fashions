@@ -48,6 +48,7 @@ CREATE TABLE `users` (
   `email`            VARCHAR(255)       NOT NULL,
   `phone`            VARCHAR(20)            NULL DEFAULT NULL,
   `password_hash`    VARCHAR(255)       NOT NULL,
+  `pin_hash`         VARCHAR(255)           NULL DEFAULT NULL COMMENT 'Hashed 4-digit login PIN (phone + PIN login)',
   `role`             ENUM('customer','admin') NOT NULL DEFAULT 'customer',
   `is_blocked`       TINYINT(1)         NOT NULL DEFAULT 0,
   `login_attempts`   TINYINT UNSIGNED   NOT NULL DEFAULT 0,

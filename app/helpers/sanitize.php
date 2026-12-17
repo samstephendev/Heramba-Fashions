@@ -59,6 +59,28 @@ class Sanitize
         return $clean;
     }
 
+    /**
+     * Why a 4-digit login PIN is not allowed, or null if it is fine.
+     * Rejects non-digits and the easiest guesses (1111, 1234, 4321 …).
+     */
+    public static function pinError(string $pin): ?string
+    {
+        if (!preg_match('/^\d{4}$/', $pin)) {
+            return 'PIN must be exactly 4 digits.';
+        }
+        $d = array_map('intval', str_split($pin));
+        $same = count(array_unique($d)) === 1;
+        $up = $down = true;
+        for ($i = 1; $i < 4; $i++) {
+            $up   = $up   && $d[$i] === ($d[$i - 1] + 1) % 10;
+            $down = $down && $d[$i] === ($d[$i - 1] + 9) % 10;
+        }
+        if ($same || $up || $down) {
+            return 'That PIN is too easy to guess. Avoid repeated or sequential digits like 1111 or 1234.';
+        }
+        return null;
+    }
+
     /** Validate a decimal price value (non-negative). Returns null on failure. */
     public static function price(mixed $value): ?float
     {

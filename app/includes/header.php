@@ -76,6 +76,9 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
     <link rel="stylesheet" href="<?= e(asset_v('/assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_v('/assets/css/main.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_v('/assets/css/responsive.css')) ?>">
+    <?php if (!Session::isLoggedIn() || isset($hfLoginCardOnPage)): ?>
+    <link rel="stylesheet" href="<?= e(asset_v('/assets/css/login-modal.css')) ?>">
+    <?php endif; ?>
 
     <!-- Global JS Environment Context (supports subfolder XAMPP) -->
     <script>

@@ -344,6 +344,16 @@ Append `&format=json` or send header `Accept: application/json` for machine-read
 
 ---
 
+## Login Popup & Phone + PIN Login
+
+Signed-out visitors see a login popup on the first page of each visit (it stays closed after they dismiss it, until they come back in a new browser session). The "Log In" links open the same popup, and `/login.php` shows the same card inline.
+
+* **Mobile number + PIN**: customers type their 10-digit number next to the `+91` box and tap Continue. A returning customer then enters their 4-digit PIN. A new number asks for name, email and a new PIN, and creates the account. No SMS service is needed.
+* **Email login**: the email + password form (with the show/hide eye) posts to `login.php` exactly as before. Admins always log in this way; admin numbers are refused in the phone step.
+* **My Account → Profile** has a "Set / Change Login PIN" card (confirm with current PIN or account password). Forgot PIN: log in with email ("Forgot password?" if needed), then set a new PIN there.
+
+Security: PINs are hashed with Argon2id (`users.pin_hash`). Wrong PINs share the email login lockout (5 wrong tries lock the account for 15 minutes) and the per-IP throttle; easy PINs like `1111` or `1234` are refused; number look-ups are capped at 20 an hour per browser session. The site adds the `pin_hash` column by itself on first use, or run `sql/updates/add-login-pin.sql`.
+
 ## Security Architecture
 
 The application implements a defense-in-depth security model:
