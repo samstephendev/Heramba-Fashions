@@ -80,6 +80,38 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
     <link rel="stylesheet" href="<?= e(asset_v('/assets/css/login-modal.css')) ?>">
     <?php endif; ?>
 
+    <!-- Logo loading animation on every page load (assets/css/page-loader.css).
+         Product images and product grids get a small version via assets/js/page-loader.js -->
+    <link rel="stylesheet" href="<?= e(asset_v('/assets/css/page-loader.css')) ?>">
+    <link rel="preload" as="image" href="<?= e(asset('/assets/images/brand/logo-256.webp?v=2')) ?>" type="image/webp">
+    <script>
+    (function () {
+        var d = document.documentElement, first = true, done = false, start = Date.now();
+        try { first = !sessionStorage.getItem('hf_intro_seen'); sessionStorage.setItem('hf_intro_seen', '1'); } catch (e) { /* private mode */ }
+        d.classList.add('hf-loading');
+        function finish() {
+            if (done) return;
+            done = true;
+            // keep the logo up long enough to read as an animation:
+            // the full intro on the first page of a visit, a short one after that
+            setTimeout(function () {
+                d.classList.remove('hf-loading');
+                d.classList.add('hf-loaded');
+                window.HF_LOADER_DONE = true;
+                document.dispatchEvent(new Event('hf:loaded'));
+                setTimeout(function () {
+                    var el = document.getElementById('hf-loader');
+                    if (el) el.remove();
+                    d.classList.remove('hf-loaded');
+                }, 700);
+            }, Math.max(0, (first ? 1800 : 700) - (Date.now() - start)));
+        }
+        window.addEventListener('load', finish);
+        window.addEventListener('pageshow', function (ev) { if (ev.persisted) finish(); });
+        setTimeout(finish, 5000); // never hold the page longer than this
+    })();
+    </script>
+
     <!-- Global JS Environment Context (supports subfolder XAMPP) -->
     <script>
         window.SITE_URL = '<?= e(rtrim(SITE_URL, '/')) ?>';
@@ -91,6 +123,24 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
     <?php if (isset($extraHead)) echo $extraHead; ?>
 </head>
 <body class="<?= isset($bodyClass) ? e($bodyClass) : '' ?>">
+
+<!-- ── 0. Logo loading animation ─────────────────────────────────────────── -->
+<div class="hf-loader" id="hf-loader" role="status" aria-live="polite">
+    <div class="hf-loader__stage" aria-hidden="true">
+        <span class="hf-loader__glow"></span>
+        <span class="hf-loader__track"></span>
+        <span class="hf-loader__ring"></span>
+        <picture>
+            <source srcset="<?= e(asset('/assets/images/brand/logo-256.webp?v=2')) ?>" type="image/webp">
+            <img class="hf-loader__logo" src="<?= e(asset('/assets/images/brand/logo-256.png?v=2')) ?>" alt="" width="152" height="152" decoding="async">
+        </picture>
+        <span class="hf-loader__shine"></span>
+    </div>
+    <p class="hf-loader__name" aria-hidden="true">Heramba Fashion</p>
+    <p class="hf-loader__tagline" aria-hidden="true">Dress Every Smile</p>
+    <span class="hf-loader__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="hf-loader__sr">Loading Heramba Fashion…</span>
+</div>
 
 <!-- ── 1. Announcement Bar ─────────────────────────────────────────────── -->
 <div class="announcement-bar" role="region" aria-label="Store Announcement">

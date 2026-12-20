@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function fetchFilteredProducts() {
         if (!productsGrid) return;
-        productsGrid.style.opacity = '0.4';
+        if (window.HFLoader) window.HFLoader.show(productsGrid); else productsGrid.style.opacity = '0.4';
 
         const params = new URLSearchParams();
         params.set('cat', currentCat);
@@ -395,9 +395,11 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(data => {
                 productsGrid.innerHTML = data.html;
                 if (totalCountEl) totalCountEl.textContent = data.total;
+                if (window.HFLoader) window.HFLoader.hide(productsGrid);
                 productsGrid.style.opacity = '1';
             })
             .catch(() => {
+                if (window.HFLoader) window.HFLoader.hide(productsGrid);
                 productsGrid.style.opacity = '1';
             });
     }

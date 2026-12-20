@@ -231,6 +231,7 @@ if ($hfLoginPopup) {
 
 <!-- ── 5. Global Vanilla JS ──────────────────────────────────────────────── -->
 <script src="<?= e(asset('js/main.js') . '?v=' . (@filemtime(BASE_ROOT . '/public_html/assets/js/main.js') ?: '1')) ?>"></script>
+<script src="<?= e(asset_v('/assets/js/page-loader.js')) ?>"></script>
 <script src="<?= e(asset('js/password-fields.js') . '?v=' . (@filemtime(BASE_ROOT . '/public_html/assets/js/password-fields.js') ?: '1')) ?>"></script>
 <?php if ($hfLoginPopup || isset($hfLoginCardOnPage)): ?>
 <script src="<?= e(asset_v('/assets/js/login-modal.js')) ?>"></script>
