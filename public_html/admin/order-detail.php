@@ -93,10 +93,6 @@ $waTemplates = [
         'label' => 'Dispatch & Courier Notification',
         'text'  => "Great news, {$custName}! 📦 Your Heramba Fashion order *{$orderRef}* has been dispatched. Track your delivery or contact us anytime here on WhatsApp for live updates. Happy dressing!",
     ],
-    'customization_query' => [
-        'label' => 'Customization Sizing Query',
-        'text'  => "Hi {$custName}! ✂️ Regarding your customization request for order *{$orderRef}*, could you please share a few additional measurements (shoulder to hem, chest)? Custom orders take 5 working days to craft.",
-    ],
 ];
 
 require_once APP_ROOT . '/includes/admin-header.php';
@@ -160,16 +156,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
             </div>
             <?php endif; ?>
 
-            <!-- Customization Alert -->
-            <?php if (!empty($order['customization_notes'])): ?>
-            <div style="background:#fff9ed;border:1.5px solid #f39c12;border-radius:8px;padding:1rem;margin-bottom:1.5rem;color:#8a6d3b;">
-                <strong>✂️ CUSTOMIZATION INSTRUCTIONS:</strong><br>
-                <?= e($order['customization_notes']) ?>
-                <div style="font-size:0.8rem;margin-top:0.35rem;font-weight:600;">
-                    Note: Handcrafted custom outfits require 5 working days before dispatch.
-                </div>
-            </div>
-            <?php endif; ?>
 
             <!-- Ordered Line Items -->
             <div class="table-responsive">

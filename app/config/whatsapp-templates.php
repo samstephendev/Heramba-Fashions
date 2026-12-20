@@ -69,14 +69,6 @@ if (!function_exists('whatsapp_order_placed_message')) {
         $msg .= "*TOTAL PAYABLE:* {$sym}{$total}\n";
         $msg .= "------------------------------------\n";
 
-        // Customization Notes (if any)
-        if (!empty($order['customization_notes'])) {
-            $msg .= "✂️ *CUSTOMIZATION NOTES:*\n";
-            $msg .= trim((string)$order['customization_notes']) . "\n";
-            $msg .= "_(Note: Custom tailored outfits require 5 working days)_\n";
-            $msg .= "------------------------------------\n";
-        }
-
         // Customer Delivery Notes
         if (!empty($order['notes'])) {
             $msg .= "📝 *CUSTOMER NOTES:* " . trim((string)$order['notes']) . "\n";

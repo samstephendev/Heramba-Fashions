@@ -250,13 +250,6 @@ require_once APP_ROOT . '/includes/header.php';
                 <?= e($order['ship_country']) ?>
             </div>
 
-            <!-- Customization Notice -->
-            <?php if (!empty($order['customization_notes'])): ?>
-            <div class="notes-snippet">
-                ✂️ <strong>Customization Instructions:</strong> <?= e($order['customization_notes']) ?><br>
-                <em>Please note: Custom-tailored orders require up to 5 working days before dispatch.</em>
-            </div>
-            <?php endif; ?>
         </div>
 
         <!-- Navigation Actions -->

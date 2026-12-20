@@ -28,7 +28,7 @@ require_once APP_ROOT . '/includes/header.php';
         <p>We deliver across all serviceable PIN codes throughout India in partnership with reputed courier networks (BlueDart, Delhivery, DTDC, XpressBees):</p>
         <ul style="list-style:disc; padding-left:1.5rem; margin-bottom:1.5rem;">
             <li><strong>Standard Delivery:</strong> 3 &ndash; 5 working days from order dispatch.</li>
-            <li><strong>Ready-to-Ship Sizes (0-3 Years):</strong> Dispatched within 24 to 48 hours.</li>
+            <li><strong>Ready to Ship in 0-3 Days:</strong> Every order is dispatched within 3 days.</li>
             <li><strong>Flat Shipping Rate:</strong> ₹99 across India. <strong>FREE Shipping</strong> on all domestic orders above ₹999.</li>
             <li><strong>Tracking:</strong> Real-time tracking link sent via SMS and WhatsApp as soon as your parcel is handed to the courier.</li>
         </ul>
@@ -42,10 +42,8 @@ require_once APP_ROOT . '/includes/header.php';
             <li><strong>Customs &amp; Duties:</strong> Any regional customs duties or VAT applicable at UAE import are handled transparently; our team coordinates directly with you on WhatsApp.</li>
         </ul>
 
-        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">3. Custom Orders Timeline</h2>
-        <p>Custom-tailored outfits require <strong>5 working days</strong> for careful pattern drafting, cutting, hand embroidery, stitching, and quality inspection before entering the courier stream.</p>
 
-        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">4. Payment Policy Reminder</h2>
+        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">3. Payment Policy Reminder</h2>
         <div style="background:var(--color-blush-card); padding:1rem 1.25rem; border-radius:12px; border-left:4px solid var(--color-maroon); margin-top:0.75rem;">
             <strong>Online Payment Only, No COD:</strong> All orders are confirmed upon receipt of payment via instant UPI on WhatsApp. We do not support Cash on Delivery.
         </div>

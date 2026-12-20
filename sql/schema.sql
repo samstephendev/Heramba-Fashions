@@ -830,20 +830,19 @@ INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`, `setting_type`, `
 ('shipping_india',               '99',                                                        'integer', 'Flat shipping charge India (INR)'),
 ('shipping_uae',                 '1499',                                                      'integer', 'Flat shipping charge UAE/Dubai (INR)'),
 ('free_shipping_threshold_india','999',                                                        'integer', 'Free shipping above this amount for India'),
-('customization_days',           '5',                                                         'integer', 'Working days for custom orders'),
 ('upi_qr_image',                 '',                                                          'string',  'Path to UPI QR code image'),
 ('maintenance_mode',             '0',                                                         'boolean', 'Enable maintenance mode'),
 ('tax_inclusive',                '1',                                                         'boolean', 'Prices are tax-inclusive'),
 ('instagram_url',                'https://instagram.com/herambaFashion',                    'string',  'Instagram profile URL'),
 ('facebook_url',                 'https://facebook.com/herambaFashion',                     'string',  'Facebook page URL'),
 ('announcement_bar_left',        'Pan-India Shipping | International Dispatch to UAE / Dubai', 'string', 'Announcement bar left text'),
-('announcement_bar_right',       'No COD | 0-3 Years: Ready to Dispatch | Customization: 5 Working Days', 'string', 'Announcement bar right text');
+('announcement_bar_right',       'No COD | Ready to Ship in 0-3 Days', 'string', 'Announcement bar right text');
 
 -- ---------------------------------------------------------------------------
 -- SEED: Promotional Banners (Hero Slider)
 -- ---------------------------------------------------------------------------
 INSERT IGNORE INTO `banners` (`title`, `subtitle`, `badge_text`, `button_text`, `button_url`, `image_url`, `bg_color`, `sort_order`) VALUES
-('Adorable Styles for Little Princesses', 'Handcrafted frocks, lehengas & gowns tailored with premium breathable fabrics.', 'NEW ARRIVALS 2024', 'Shop Girls Collection', '/collection.php?cat=girls', '/assets/images/banner1.svg', '#FAF4EB', 1),
+('Adorable Styles for Little Princesses', 'Handcrafted frocks, lehengas & gowns made with premium breathable fabrics.', 'NEW ARRIVALS 2024', 'Shop Girls Collection', '/collection.php?cat=girls', '/assets/images/banner1.svg', '#FAF4EB', 1),
 ('Trendy & Tough Styles for Active Boys', 'Breathable cotton shirts, dungarees and shorts built for comfort and playtime adventures.', 'BOYS ESSENTIALS', 'Shop Boys Collection', '/collection.php?cat=boys', '/assets/images/banner2.svg', '#F5EFEB', 2),
 ('Festive Royalty for Every Celebration', 'Exquisite silk kurtas, zari shararas and traditional ethnic outfits for festive days.', 'FESTIVE COLLECTION', 'Explore Festive Edit', '/collection.php?cat=festive', '/assets/images/banner3.svg', '#FDF8F0', 3);
 

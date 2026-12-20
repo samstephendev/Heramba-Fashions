@@ -4,9 +4,8 @@
  * =================================
  * Secure checkout page. Allows the customer to:
  *   1. Select a saved delivery address (or add a new one on-the-fly).
- *   2. Enter customization / special instruction notes.
- *   3. Review the order summary (items, subtotal, shipping, total).
- *   4. Place the order via WhatsApp (redirects to order-confirmation.php).
+ *   2. Review the order summary (items, subtotal, shipping, total).
+ *   3. Place the order via WhatsApp (redirects to order-confirmation.php).
  *
  * POST actions:
  *   - action=add_address   → save a new address, redirect back to checkout.
@@ -354,19 +353,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // --- Customization / special instructions notes (max 500 chars) ---
-        $customNotes = strip_tags(trim($_POST['customization_notes'] ?? ''));
-        if (mb_strlen($customNotes) > 500) {
-            $customNotes = mb_substr($customNotes, 0, 500);
-        }
-
         // --- Create the order ---
         $result = $orderModel->createOrder(
             $userId,
             $addressData,
             $cartData['items'],
             [
-                'customization_notes' => $customNotes,
                 'coupon_code'         => (string)($_SESSION['checkout_coupon'] ?? ''),
             ]
         );
@@ -619,31 +611,6 @@ require_once APP_ROOT . '/includes/header.php';
                             </div>
                         <?php endif; ?>
                     </div>
-
-                    <!-- ── 2. Customization / Special Instructions ─────────── -->
-                    <section class="checkout-notes-section" aria-labelledby="notes-heading">
-                        <h2 class="checkout-card__title" id="notes-heading" style="margin-top:2rem;">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                 fill="none" stroke="var(--color-maroon)" stroke-width="2" aria-hidden="true">
-                                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                            </svg>
-                            Special Instructions / Customization Notes
-                            <span class="optional-label">(optional)</span>
-                        </h2>
-                        <textarea
-                            id="customization-notes"
-                            name="customization_notes"
-                            class="form-textarea"
-                            rows="4"
-                            maxlength="500"
-                            placeholder="e.g. Custom embroidery name: Priya | Size: 3-4 years | Add frill at hem — customized orders take 5 working days."
-                            aria-describedby="notes-hint"
-                        ></textarea>
-                        <p class="form-hint" id="notes-hint">
-                            <span id="notes-char-count">0</span>/500 characters.
-                            Customization adds ~5 working days to dispatch.
-                        </p>
-                    </section>
 
                     <!-- ── Place Order Button (mobile-visible here too) ──────── -->
                     <div class="checkout-submit-row">
@@ -1012,17 +979,6 @@ function selectSavedAddress(radio) {
     const section = document.getElementById('new-address-section');
     if (section.style.display !== 'none') cancelNewAddress();
 }
-
-/* ── Character counter for notes textarea ──────────────────────────────────── */
-(function () {
-    const textarea = document.getElementById('customization-notes');
-    const counter  = document.getElementById('notes-char-count');
-    if (textarea && counter) {
-        textarea.addEventListener('input', () => {
-            counter.textContent = textarea.value.length;
-        });
-    }
-})();
 
 /* ── Form submit guard ─────────────────────────────────────────────────────── */
 document.getElementById('place-order-form').addEventListener('submit', function (e) {

@@ -102,7 +102,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
                 <div class="form-group">
                     <label class="form-label">Right Announcement Text</label>
                     <input type="text" name="announcement_bar_right" class="form-control"
-                           value="<?= e($settingModel->get('announcement_bar_right', 'No COD | 0-3 Years: Ready to Dispatch | Customization: 5 Working Days')) ?>">
+                           value="<?= e($settingModel->get('announcement_bar_right', 'No COD | Ready to Ship in 0-3 Days')) ?>">
                 </div>
             </div>
         </div>

@@ -54,26 +54,11 @@ $fbUrl    = (string)$settingModel->get('facebook_url', 'https://facebook.com/her
                     </svg>
                 </div>
                 <div>
-                    <h4 class="trust-strip__title">0-3 Years Ready to Ship</h4>
-                    <p class="trust-strip__sub">Instant dispatch for baby &amp; toddler wear</p>
+                    <h4 class="trust-strip__title">0-3 Days Ready to Ship</h4>
+                    <p class="trust-strip__sub">Every order dispatched within 3 days</p>
                 </div>
             </div>
 
-            <div class="trust-strip__item">
-                <div class="trust-strip__icon" aria-hidden="true">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="6" cy="6" r="3"></circle>
-                        <circle cx="6" cy="18" r="3"></circle>
-                        <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-                        <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-                        <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-                    </svg>
-                </div>
-                <div>
-                    <h4 class="trust-strip__title">Customization in 5 Days</h4>
-                    <p class="trust-strip__sub">Tailored to perfection by master artisans</p>
-                </div>
-            </div>
 
             <div class="trust-strip__item">
                 <div class="trust-strip__icon" aria-hidden="true">

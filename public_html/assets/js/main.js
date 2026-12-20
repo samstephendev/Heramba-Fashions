@@ -281,7 +281,7 @@
                 pincodeRes.innerHTML = `
                     <span style="color:var(--color-success); font-weight:600;">✓ Delivery Available!</span><br>
                     Estimated delivery in <strong>3-5 Working Days</strong> via Express Courier.<br>
-                    <span style="font-size:11.5px; color:var(--color-dark-muted);">Sizes 0-3 Years are ready for immediate dispatch.</span>
+                    <span style="font-size:11.5px; color:var(--color-dark-muted);">All orders are ready to ship within 0-3 days.</span>
                 `;
             } else if (/^uae|dubai/i.test(pin) || pin.length === 5) {
                 pincodeRes.innerHTML = `

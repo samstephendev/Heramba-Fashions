@@ -102,15 +102,6 @@ if (!$order) {
             display: inline-block;
             border-radius: 3px;
         }
-        .customization-box {
-            background: #fff8e8;
-            border: 2px solid #f39c12;
-            border-radius: 8px;
-            padding: 1rem;
-            margin-bottom: 1.5rem;
-            color: #8a6d3b;
-            font-size: 0.9rem;
-        }
         .dispatch-checklist {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -196,12 +187,6 @@ if (!$order) {
         </div>
     </div>
 
-    <?php if (!empty($order['customization_notes'])): ?>
-    <div class="customization-box">
-        <strong>✂️ CUSTOMIZATION / SPECIAL INSTRUCTIONS:</strong><br>
-        <?= e($order['customization_notes']) ?>
-    </div>
-    <?php endif; ?>
 
     <table class="items-table">
         <thead>
