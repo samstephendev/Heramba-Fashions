@@ -26,7 +26,7 @@ require_once APP_ROOT . '/includes/header.php';
     <div style="background:#FFFFFF; border-radius:18px; padding: clamp(1.75rem, 5vw, 3rem); border:1px solid var(--color-border); box-shadow:var(--shadow-sm); line-height:1.7;">
         
         <p style="font-size:0.95rem; color:var(--color-dark-muted); margin-bottom:2rem; text-align:center;">
-            If your child falls between two sizes, we recommend sizing up for comfortable movement and room to grow. For custom bespoke tailoring (5 working days), contact us on WhatsApp!
+            If your child falls between two sizes, we recommend sizing up for comfortable movement and room to grow. Need help choosing? Contact us on WhatsApp!
         </p>
 
         <!-- Girls Wear Size Chart -->

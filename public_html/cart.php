@@ -394,7 +394,7 @@ require_once APP_ROOT . '/includes/header.php';
                     <span class="cart-whatsapp-icon" aria-hidden="true">💬</span>
                     <div>
                         <strong>Need help?</strong>
-                        <p>Chat with us on WhatsApp for size advice, customizations, or order queries.</p>
+                        <p>Chat with us on WhatsApp for size advice or order queries.</p>
                         <a href="https://wa.me/<?= e(WHATSAPP_NUMBER) ?>"
                            target="_blank" rel="noopener noreferrer"
                            class="cart-whatsapp-link">

@@ -28,14 +28,13 @@ require_once APP_ROOT . '/includes/header.php';
         <p>When you browse our boutique, create an account, or place an order via WhatsApp, we collect only the necessary details required to fulfill and deliver your handcrafted garments:</p>
         <ul style="list-style:disc; padding-left:1.5rem; margin-bottom:1.5rem;">
             <li>Name, delivery address, phone / WhatsApp number, and email address.</li>
-            <li>Custom tailoring measurements and sizing notes provided by you.</li>
             <li>UPI transaction identifiers submitted for payment confirmation.</li>
         </ul>
 
         <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.4rem; margin-bottom:0.5rem;">2. How Your Information Is Used</h2>
         <p>We use your information solely to:</p>
         <ul style="list-style:disc; padding-left:1.5rem; margin-bottom:1.5rem;">
-            <li>Process, tailor, and dispatch your kidswear orders.</li>
+            <li>Process and dispatch your kidswear orders.</li>
             <li>Send WhatsApp / SMS delivery updates and tracking links.</li>
             <li>Respond to sizing and styling consultations.</li>
             <li>Prevent fraudulent transactions and unauthorized access.</li>

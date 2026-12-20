@@ -127,7 +127,6 @@ $extraHead = '<style>
 .wa-inquiry-btn:hover { background: #1eb956; }
 .wa-inquiry-btn svg { width: 18px; height: 18px; fill: #fff; }
 
-.customization-badge { background: #fff8e8; border: 1px solid #f3d99d; border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.82rem; color: #7d591b; margin-top: 1rem; }
 </style>';
 
 require_once APP_ROOT . '/includes/header.php';
@@ -226,14 +225,6 @@ require_once APP_ROOT . '/includes/header.php';
                 </ul>
             </div>
 
-            <!-- Customization Reminder -->
-            <?php if (!empty($order['customization_notes'])): ?>
-            <div class="customization-badge">
-                <strong>✂️ Customization Request:</strong><br>
-                <?= e($order['customization_notes']) ?><br><br>
-                <em>Note: Our artisans handcraft customized outfits with extra care; dispatch is scheduled within 5 working days from payment confirmation.</em>
-            </div>
-            <?php endif; ?>
         </div>
 
         <!-- Right: Order & Shipping Summary -->

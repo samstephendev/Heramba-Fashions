@@ -210,7 +210,7 @@ $storeName = 'Heramba Fashion';
             <?php if (!empty($order['payment_ref'])): ?>
                 Transaction Ref: <code><?= e($order['payment_ref']) ?></code><br>
             <?php endif; ?>
-            Dispatch Window: <?= !empty($order['customization_notes']) ? '5 Working Days (Customized)' : 'Ready to Dispatch (0-3Y)' ?>
+            Dispatch Window: Ready to Ship in 0-3 Days
         </div>
     </div>
 
@@ -262,11 +262,6 @@ $storeName = 'Heramba Fashion';
         </tr>
     </table>
 
-    <?php if (!empty($order['customization_notes'])): ?>
-    <div style="background:#fffcf5;border:1px dashed #f39c12;padding:0.75rem 1rem;font-size:0.85rem;color:#8a6d3b;margin-bottom:1.5rem;border-radius:6px;">
-        <strong>✂️ Customization Notes:</strong> <?= e($order['customization_notes']) ?>
-    </div>
-    <?php endif; ?>
 
     <div class="invoice-footer">
         Thank you for choosing <?= $storeName ?> for your little fashionista!<br>

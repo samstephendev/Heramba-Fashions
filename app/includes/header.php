@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 $settingModel = new SettingModel();
 $announcementLeft = (string)$settingModel->get('announcement_bar_left', 'Pan-India Shipping | International Dispatch to UAE / Dubai');
-$announcementRight = (string)$settingModel->get('announcement_bar_right', 'No COD | 0-3 Years: Ready to Dispatch | Customization: 5 Working Days');
+$announcementRight = (string)$settingModel->get('announcement_bar_right', 'No COD | Ready to Ship in 0-3 Days');
 
 // Current request URI for active link highlighting
 $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
@@ -451,7 +451,7 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
         <button type="button" class="modal-close" id="close-size-guide-modal" aria-label="Close size guide">✕</button>
         <h2 style="font-family:var(--font-serif); color:var(--color-maroon); margin-bottom:0.5rem;">Heramba Fashion — Kidswear Size Guide</h2>
         <p style="font-size:0.875rem; color:var(--color-dark-muted); margin-bottom:1.25rem;">
-            All measurements are in inches. For custom tailoring (5 working days), contact us directly on WhatsApp!
+            All measurements are in inches. Need help choosing a size? Contact us directly on WhatsApp!
         </p>
         <table class="size-table">
             <thead>

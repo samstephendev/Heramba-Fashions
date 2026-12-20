@@ -142,9 +142,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                         <a href="<?= e(url('/admin/order-detail.php?id=' . (int)$ord['id'])) ?>" style="color:var(--admin-maroon);font-weight:700;text-decoration:none;">
                             <?= e($ord['public_order_id']) ?>
                         </a>
-                        <?php if (!empty($ord['is_customized'])): ?>
-                            <div style="font-size:0.7rem;color:#d35400;font-weight:700;">✂️ CUSTOMIZED</div>
-                        <?php endif; ?>
                     </td>
                     <td style="white-space:nowrap;font-size:0.8rem;color:#666;">
                         <?= e(date('d M Y, h:i A', strtotime($ord['created_at']))) ?>

@@ -30,16 +30,11 @@ require_once APP_ROOT . '/includes/header.php';
             <p style="font-size:0.9rem; color:var(--color-dark-muted); line-height:1.6;">We handpick only pure combed cottons, soft malmal linings, and lightweight silks so your child stays happy, sweat-free, and comfy all day long.</p>
         </div>
 
-        <div style="background:#FFFFFF; border:1px solid var(--color-border); border-radius:16px; padding:1.75rem; box-shadow:var(--shadow-sm);">
-            <div style="font-size:2.2rem; margin-bottom:0.75rem;">✂️</div>
-            <h3 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.25rem; margin-bottom:0.5rem;">Customization in 5 Days</h3>
-            <p style="font-size:0.9rem; color:var(--color-dark-muted); line-height:1.6;">Need a tailored fit for a special first birthday or family wedding? Our master artisans customize length, waist, and sleeves within just 5 working days.</p>
-        </div>
 
         <div style="background:#FFFFFF; border:1px solid var(--color-border); border-radius:16px; padding:1.75rem; box-shadow:var(--shadow-sm);">
             <div style="font-size:2.2rem; margin-bottom:0.75rem;">👶</div>
-            <h3 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.25rem; margin-bottom:0.5rem;">0-3 Years Ready to Ship</h3>
-            <p style="font-size:0.9rem; color:var(--color-dark-muted); line-height:1.6;">Our most popular infant and toddler sizes are pre-crafted and kept ready in stock to ensure lightning-fast dispatch within 24 to 48 hours.</p>
+            <h3 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.25rem; margin-bottom:0.5rem;">0-3 Days Ready to Ship</h3>
+            <p style="font-size:0.9rem; color:var(--color-dark-muted); line-height:1.6;">Every piece is pre-crafted and kept ready in stock, so your order is dispatched within 0 to 3 days.</p>
         </div>
 
         <div style="background:#FFFFFF; border:1px solid var(--color-border); border-radius:16px; padding:1.75rem; box-shadow:var(--shadow-sm);">

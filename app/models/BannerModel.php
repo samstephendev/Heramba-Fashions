@@ -42,7 +42,7 @@ class BannerModel
             [
                 'id'          => 1,
                 'title'       => 'Adorable Styles for Little Princesses',
-                'subtitle'    => 'Handcrafted party frocks, festive lehengas & everyday dresses tailored with love.',
+                'subtitle'    => 'Handcrafted party frocks, festive lehengas & everyday dresses made with love.',
                 'badge_text'  => 'NEW ARRIVALS 2024',
                 'button_text' => 'Shop Girls Collection',
                 'button_url'  => '/collection.php?cat=girls',

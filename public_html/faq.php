@@ -9,7 +9,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/config/bootstrap.php';
 
 $pageTitle = 'Frequently Asked Questions (FAQs) — Heramba Fashion';
-$pageDesc  = 'Find answers about ordering, custom tailoring, online UPI payments, shipping across India and UAE, and returns.';
+$pageDesc  = 'Find answers about ordering, online UPI payments, shipping across India and UAE, and returns.';
 $bodyClass = 'page-static page-faq';
 
 $faqs = [
@@ -19,15 +19,11 @@ $faqs = [
     ],
     [
         'q' => 'Why is there no Cash on Delivery (COD)?',
-        'a' => 'Because our kidswear is crafted in small, artisanal batches and often tailored to specific measurements, we operate on an "Online Payment Only, No COD" model via instant UPI. This guarantees genuine orders, prevents transit returns, and keeps our prices accessible without inflated COD fees.'
+        'a' => 'Because our kidswear is crafted in small, artisanal batches, we operate on an "Online Payment Only, No COD" model via instant UPI. This guarantees genuine orders, prevents transit returns, and keeps our prices accessible without inflated COD fees.'
     ],
     [
-        'q' => 'How long does custom tailoring take?',
-        'a' => 'Customization takes 5 working days from the moment your measurements and payment are confirmed on WhatsApp. Our master tailors craft the piece specifically for your child before dispatching it via express courier.'
-    ],
-    [
-        'q' => 'Which sizes are ready for immediate dispatch?',
-        'a' => 'Sizes from 0 to 3 Years (0-6M, 6-12M, 1-2Y, 2-3Y) in our core collections are kept in stock and ready to ship within 24 to 48 hours.'
+        'q' => 'How soon will my order be dispatched?',
+        'a' => 'Every order is ready to ship within 0 to 3 days of payment confirmation, and is then sent via express courier.'
     ],
     [
         'q' => 'Do you ship to the UAE (Dubai, Abu Dhabi, Sharjah)?',

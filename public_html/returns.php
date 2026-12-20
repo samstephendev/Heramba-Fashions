@@ -32,13 +32,11 @@ require_once APP_ROOT . '/includes/header.php';
             <li>We will schedule a reverse pickup from your address (serviceable PIN codes) or guide you on the simple dispatch procedure.</li>
         </ul>
 
-        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">2. Custom-Tailored Orders</h2>
-        <p>Because bespoke custom orders are made to the exact unique measurements and color specifications provided by the parent, they <strong>cannot be returned or cancelled once tailoring has commenced</strong>. However, in the rare event of a transit defect or measurement error on our part, our atelier will gladly alter or remake the garment free of charge.</p>
 
-        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">3. Damaged or Defective Items</h2>
+        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">2. Damaged or Defective Items</h2>
         <p>Every piece leaves our atelier after strict three-step quality checks. If your parcel arrives damaged in transit, please share an unboxing photo/video within 48 hours of delivery on WhatsApp, and we will immediately dispatch a fresh replacement.</p>
 
-        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">4. Refunds</h2>
+        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); font-size:1.5rem; margin-bottom:0.75rem;">3. Refunds</h2>
         <p>Where exchange is not possible due to out-of-stock sizes, refunds are processed back to the original source UPI account within 3 to 5 business days after inspection at our warehouse.</p>
     </div>
 </div>

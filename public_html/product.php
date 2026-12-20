@@ -247,7 +247,7 @@ require_once APP_ROOT . '/includes/header.php';
                     <button type="button" class="qty-btn" id="qty-plus" aria-label="Increase quantity">&plus;</button>
                 </div>
                 <span id="stock-availability-label" style="font-size:12px; color:var(--color-success); font-weight:600;">
-                    ✓ In Stock (Dispatch in 24-48 hrs)
+                    ✓ In Stock (Ready to ship in 0-3 days)
                 </span>
             </div>
 
@@ -271,7 +271,7 @@ require_once APP_ROOT . '/includes/header.php';
             <!-- Enquire on WhatsApp Link -->
             <?php 
             $prodUrl = SITE_URL . '/product.php?slug=' . urlencode($slug);
-            $waProductMsg = "Hello Heramba Fashion! I'm interested in *{$product['name']}* ({$prodUrl}). Could you please share size and customization details?";
+            $waProductMsg = "Hello Heramba Fashion! I'm interested in *{$product['name']}* ({$prodUrl}). Could you please share size details?";
             $waProductUrl = "https://wa.me/{$cleanWaNumber}?text=" . rawurlencode($waProductMsg);
             ?>
             <a href="<?= e($waProductUrl) ?>" class="product-whatsapp-enquire" target="_blank" rel="noopener noreferrer">
@@ -296,8 +296,7 @@ require_once APP_ROOT . '/includes/header.php';
                 <div style="font-size:0.85rem; font-weight:600; color:var(--color-maroon); margin-bottom:0.4rem;">The Heramba Guarantee:</div>
                 <ul style="font-size:0.8rem; color:var(--color-dark-muted); line-height:1.6;">
                     <li>✓ <strong>Pan-India Shipping</strong> &amp; direct dispatch to UAE/Dubai</li>
-                    <li>✓ <strong>0-3 Years:</strong> Ready for immediate dispatch</li>
-                    <li>✓ <strong>Custom Tailoring:</strong> Delivered in 5 working days</li>
+                    <li>✓ <strong>0-3 Days:</strong> Every order ready to ship within 3 days</li>
                     <li>✓ <strong>Online Payment Only:</strong> Safe UPI payment via WhatsApp (No COD)</li>
                 </ul>
             </div>
@@ -320,7 +319,7 @@ require_once APP_ROOT . '/includes/header.php';
         </button>
         <!-- Tab 1: Details -->
         <div class="product-tab-pane is-active" id="tab-details" role="tabpanel">
-            <p><?= nl2br(e($product['description'] ?? $product['short_desc'] ?? 'A handcrafted kidswear piece tailored for comfort and style.')) ?></p>
+            <p><?= nl2br(e($product['description'] ?? $product['short_desc'] ?? 'A handcrafted kidswear piece made for comfort and style.')) ?></p>
             
             <div class="checklist-grid">
                 <div class="checklist-item">
@@ -397,9 +396,9 @@ require_once APP_ROOT . '/includes/header.php';
         </button>
         <!-- Tab 4: Shipping & Returns -->
         <div class="product-tab-pane" id="tab-shipping" role="tabpanel">
-            <p><strong>Shipping:</strong> Pan-India shipping in 3-5 working days. International delivery to UAE / Dubai dispatched via air express (5-7 working days). 0-3 Years sizes are ready to dispatch.</p>
+            <p><strong>Shipping:</strong> Pan-India shipping in 3-5 working days. International delivery to UAE / Dubai dispatched via air express (5-7 working days). All orders are dispatched within 0-3 days.</p>
             <p style="margin-top:0.5rem;"><strong>Payment Policy:</strong> Online Payment Only (UPI) via WhatsApp chat. No COD.</p>
-            <p style="margin-top:0.5rem;"><strong>Returns &amp; Exchanges:</strong> Size exchange is accepted within 7 days of delivery. Custom-tailored pieces are made to specific measurements and cannot be returned unless damaged during transit.</p>
+            <p style="margin-top:0.5rem;"><strong>Returns &amp; Exchanges:</strong> Size exchange is accepted within 7 days of delivery.</p>
         </div>
     </div>
 

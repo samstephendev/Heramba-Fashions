@@ -123,7 +123,6 @@ require_once APP_ROOT . '/includes/header.php';
                 <div class="form-group">
                     <label for="contact-subject" class="form-label">Subject</label>
                     <select id="contact-subject" name="subject" class="form-control">
-                        <option value="Custom Order Inquiry">Custom Tailoring (5 Working Days)</option>
                         <option value="Order Status Question">Order Status / Delivery Question</option>
                         <option value="UAE / International Shipping">UAE / Dubai Dispatch Inquiry</option>
                         <option value="Size Consultation">Size &amp; Fit Consultation</option>
