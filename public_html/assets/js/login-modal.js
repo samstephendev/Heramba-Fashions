@@ -305,7 +305,13 @@
         var seen = false;
         try { seen = sessionStorage.getItem(SEEN_KEY) === '1'; } catch (e) { /* private mode */ }
         if (overlay.getAttribute('data-auto-open') === '1' && !seen) {
-            setTimeout(function () { open(); }, 600);
+            // wait for the logo loading animation to finish first
+            var autoOpen = function () { setTimeout(function () { open(); }, 600); };
+            if (document.getElementById('hf-loader') && !window.HF_LOADER_DONE) {
+                document.addEventListener('hf:loaded', autoOpen, { once: true });
+            } else {
+                autoOpen();
+            }
         }
 
         window.HerambaLogin = { open: open, close: close };

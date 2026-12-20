@@ -123,9 +123,15 @@
             if (query.length < 2) return;
 
             debounceTimer = setTimeout(() => {
+                if (window.HFLoader) {
+                    // logo loader while the matching products load
+                    searchResults.innerHTML = '';
+                    window.HFLoader.show(searchResults);
+                }
                 fetch(`${baseUrl}/api/search.php?q=${encodeURIComponent(query)}`)
                     .then(res => res.json())
                     .then(data => {
+                        if (window.HFLoader) window.HFLoader.hide(searchResults);
                         if (!data.items || data.items.length === 0) {
                             searchResults.innerHTML = `<p style="padding:1rem 0; color:var(--color-dark-muted); font-size:0.9rem;">No products found for "${escapeHtml(query)}". Try searching for frocks, kurti or dungarees.</p>`;
                             return;
@@ -151,7 +157,7 @@
                         </div>`;
                         searchResults.innerHTML = html;
                     })
-                    .catch(() => {});
+                    .catch(() => { if (window.HFLoader) window.HFLoader.hide(searchResults); });
             }, 250);
         });
     }
