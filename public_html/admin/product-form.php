@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sizes = catalog_sort_sizes($sizes);
         $colors   = catalog_parse_colors((string)($_POST['colors'] ?? ''));
         $stockQty = max(0, (int)($_POST['stock_qty'] ?? 0));
-        $skuPref  = mb_substr((string)($_POST['sku_prefix'] ?? ''), 0, 40);
+        $skuPref  = 'HF-' . $productId;   // stock codes are made automatically
 
         if (empty($sizes)) {
             Session::flash('error', 'Tick at least one size (or type one in "Other sizes").');
@@ -155,12 +155,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $discountPct = (int) round((($comparePrice - $basePrice) / $comparePrice) * 100);
         }
 
-        // Generate slug
-        $slug = trim($_POST['slug'] ?? '');
-        if ($slug === '') {
-            $slug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $name));
-            $slug = trim($slug, '-');
-        }
+        // Web address name: made automatically from the product name when it is
+        // created, then kept as it is so links that customers shared keep working.
+        $slug = ($productId > 0 && !empty($product['slug']))
+            ? (string) $product['slug']
+            : $productModel->uniqueProductSlug($name);
 
         $data = [
             'category_id'   => $categoryId,
@@ -308,7 +307,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
                            value="<?= e($product['name'] ?? '') ?>" placeholder="e.g. Royal Maroon Silk Anarkali Frock">
                 </div>
 
-                <div class="form-row">
+                <div>
                     <div class="form-group">
                         <label class="form-label" for="prod_cat">Category *</label>
                         <select id="prod_cat" name="category_id" class="form-control" required>
@@ -330,11 +329,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                         <a href="<?= e(url('/admin/categories.php')) ?>" style="font-size:0.75rem;color:var(--admin-maroon);">+ Add or rename categories</a>
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label" for="prod_slug">Slug (URL identifier)</label>
-                        <input type="text" id="prod_slug" name="slug" class="form-control"
-                               value="<?= e($product['slug'] ?? '') ?>" placeholder="leave empty to auto-generate">
-                    </div>
                 </div>
 
                 <div class="form-group">
@@ -471,7 +465,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                             <tr>
                                 <th>Colour</th>
                                 <th>Age / Size</th>
-                                <th>SKU</th>
                                 <th>Stock Qty</th>
                                 <th style="text-align:right;">Action</th>
                             </tr>
@@ -479,7 +472,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
                         <tbody>
                         <?php if (empty($variants)): ?>
                             <tr>
-                                <td colspan="5" style="text-align:center;color:#888;padding:1rem;">
+                                <td colspan="4" style="text-align:center;color:#888;padding:1rem;">
                                     No variants yet. Tick the sizes and type the colours below.
                                 </td>
                             </tr>
@@ -502,7 +495,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                                     <?= e($v['color'] ?? '—') ?>
                                 </td>
                                 <td><strong><?= e($v['age_label']) ?></strong></td>
-                                <td><code><?= e($v['sku'] ?? '—') ?></code></td>
                                 <td>
                                     <div style="display:flex;gap:0.35rem;align-items:center;">
                                         <input type="number" form="form-stock-<?= (int)$v['id'] ?>" name="stock_qty" min="0"
@@ -564,10 +556,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                             <input type="number" form="add-variant-form" name="stock_qty" class="form-control" value="5" min="0" required>
                         </div>
                         <div>
-                            <label class="form-label" style="font-size:0.75rem;">SKU start (optional)</label>
-                            <input type="text" form="add-variant-form" name="sku_prefix" class="form-control" placeholder="e.g. HF-PEP">
-                        </div>
-                        <div>
                             <button type="submit" form="add-variant-form" class="btn btn-maroon btn-sm" style="height:38px;">
                                 Add Variants
                             </button>
@@ -582,7 +570,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
         <!-- Right Column: Settings & Visibility -->
         <div>
             <div class="card" style="position:sticky;top:80px;">
-                <h2 class="card-title" style="margin-bottom:1rem;">Publishing & Flags</h2>
+                <h2 class="card-title" style="margin-bottom:1rem;">Show in shop</h2>
 
                 <div class="form-group" style="display:flex;align-items:center;gap:0.6rem;">
                     <input type="checkbox" id="is_active" name="is_active" value="1" <?= (!isset($product) || !empty($product['is_active'])) ? 'checked' : '' ?> style="width:auto;">
@@ -596,12 +584,13 @@ require_once APP_ROOT . '/includes/admin-header.php';
 
                 <div class="form-group" style="display:flex;align-items:center;gap:0.6rem;">
                     <input type="checkbox" id="is_featured" name="is_featured" value="1" <?= (!empty($product['is_featured'])) ? 'checked' : '' ?> style="width:auto;">
-                    <label for="is_featured" style="margin:0;font-weight:500;font-size:0.85rem;">Featured Collection</label>
+                    <label for="is_featured" style="margin:0;font-weight:500;font-size:0.85rem;">Show in "Featured" on homepage</label>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Sort Order</label>
-                    <input type="number" name="sort_order" class="form-control" value="<?= e($product['sort_order'] ?? '0') ?>">
+                    <label class="form-label" for="prod_pos">Position in shop list</label>
+                    <input type="number" id="prod_pos" name="sort_order" class="form-control" min="0" value="<?= e($product['sort_order'] ?? '0') ?>">
+                    <div style="font-size:0.75rem;color:#777;margin-top:0.25rem;">Lower numbers show first. Leave at 0 if it doesn't matter.</div>
                 </div>
 
                 <hr style="border:none;border-top:1px solid #f0eaee;margin:1.5rem 0;">
