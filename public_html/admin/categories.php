@@ -5,7 +5,7 @@
  *   - See every main section (Girls Wear, Boys Wear, ...) with its subcategories
  *   - Add a subcategory (e.g. Girls Wear › Co-ord Sets); it appears in the menu
  *     and the collection page tiles automatically
- *   - Rename, reorder, or hide a category
+ *   - Rename, reorder, or hide categories, then save them all with one button
  */
 
 declare(strict_types=1);
@@ -39,14 +39,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Session::flash('error', 'Could not add the category. Please try again.');
             }
         }
-    } elseif ($action === 'update_category') {
-        $id = (int) ($_POST['category_id'] ?? 0);
-        if ($id <= 0 || $name === '') {
-            Session::flash('error', 'Category name cannot be empty.');
-        } else {
-            $productModel->adminUpdateCategory($id, $name, $sort, !empty($_POST['is_active']), $adminId);
-            Session::flash('success', 'Category saved.');
+    } elseif ($action === 'save_all_categories') {
+        // One Save button for every subcategory on the page.
+        // Unticked "Show" boxes are not sent, so the list of ids on the page comes separately.
+        $rows    = is_array($_POST['cats'] ?? null) ? $_POST['cats'] : [];
+        $ids     = array_map('intval', (array) ($_POST['category_ids'] ?? []));
+        $current = [];
+        foreach ($productModel->getCategoryTree(true) as $top) {
+            foreach ($top['children'] ?? [] as $sub) {
+                $current[(int) $sub['id']] = $sub;
+            }
         }
+
+        $changed = 0;
+        $blank   = 0;
+        foreach ($ids as $id) {
+            if ($id <= 0 || !isset($current[$id])) {
+                continue;
+            }
+            $row      = is_array($rows[$id] ?? null) ? $rows[$id] : [];
+            $rowName  = mb_substr(trim(preg_replace('/\s+/', ' ', (string) ($row['name'] ?? '')) ?? ''), 0, 100);
+            $rowSort  = (int) ($row['sort_order'] ?? 0);
+            $rowShow  = !empty($row['is_active']);
+            if ($rowName === '') {
+                $blank++;
+                continue;
+            }
+            $old = $current[$id];
+            if ($rowName === (string) $old['name']
+                && $rowSort === (int) $old['sort_order']
+                && $rowShow === ((int) $old['is_active'] === 1)) {
+                continue; // nothing changed on this row
+            }
+            $productModel->adminUpdateCategory($id, $rowName, $rowSort, $rowShow, $adminId);
+            $changed++;
+        }
+
+        if ($blank > 0) {
+            Session::flash('error', $blank === 1
+                ? 'One category had an empty name, so it was left as it was.'
+                : "{$blank} categories had an empty name, so they were left as they were.");
+        }
+        Session::flash('success', $changed === 0
+            ? 'No changes to save.'
+            : ($changed === 1 ? '1 category saved.' : "{$changed} categories saved."));
     }
     header('Location: ' . url('/admin/categories.php'));
     exit;
@@ -89,6 +125,10 @@ require_once APP_ROOT . '/includes/admin-header.php';
     </form>
 </div>
 
+<form method="POST" action="<?= e(url('/admin/categories.php')) ?>" id="categories-form">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="save_all_categories">
+
 <?php foreach ($tree as $top): ?>
 <div class="card">
     <div class="card-header">
@@ -100,27 +140,30 @@ require_once APP_ROOT . '/includes/admin-header.php';
         <p style="color:#888;font-size:0.9rem;margin:0;">No subcategories yet.</p>
     <?php else: ?>
         <div style="display:flex;flex-direction:column;gap:0.5rem;">
-            <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:0.75rem;font-size:0.75rem;font-weight:700;color:#888;text-transform:uppercase;">
-                <span>Name</span><span>Position</span><span>Products</span><span>Visible</span><span></span>
+            <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:0.75rem;font-size:0.75rem;font-weight:700;color:#888;text-transform:uppercase;">
+                <span>Name</span><span>Position</span><span>Products</span><span>Visible</span>
             </div>
             <?php foreach ($top['children'] as $sub): ?>
-                <form method="POST" action="<?= e(url('/admin/categories.php')) ?>"
-                      style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:0.75rem;align-items:center;border-top:1px solid #f0eaee;padding-top:0.5rem;">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="update_category">
-                    <input type="hidden" name="category_id" value="<?= (int) $sub['id'] ?>">
-                    <input type="text" name="name" class="form-control" maxlength="100" required value="<?= e($sub['name']) ?>" aria-label="Category name">
-                    <input type="number" name="sort_order" class="form-control" value="<?= (int) $sub['sort_order'] ?>" aria-label="Position in menu">
+                <?php $cid = (int) $sub['id']; ?>
+                <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:0.75rem;align-items:center;border-top:1px solid #f0eaee;padding-top:0.5rem;">
+                    <input type="hidden" name="category_ids[]" value="<?= $cid ?>">
+                    <input type="text" name="cats[<?= $cid ?>][name]" class="form-control" maxlength="100" required value="<?= e($sub['name']) ?>" aria-label="Category name">
+                    <input type="number" name="cats[<?= $cid ?>][sort_order]" class="form-control" value="<?= (int) $sub['sort_order'] ?>" aria-label="Position in menu">
                     <span style="font-size:0.9rem;"><?= (int) $sub['product_count'] ?></span>
                     <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.85rem;margin:0;">
-                        <input type="checkbox" name="is_active" value="1" style="width:auto;" <?= (int) $sub['is_active'] === 1 ? 'checked' : '' ?>> Show
+                        <input type="checkbox" name="cats[<?= $cid ?>][is_active]" value="1" style="width:auto;" <?= (int) $sub['is_active'] === 1 ? 'checked' : '' ?>> Show
                     </label>
-                    <button type="submit" class="btn btn-outline btn-sm">Save</button>
-                </form>
+                </div>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
 </div>
 <?php endforeach; ?>
+
+    <div style="position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid #f0eaee;padding:0.75rem 0;display:flex;justify-content:flex-end;gap:0.75rem;align-items:center;">
+        <span style="font-size:0.8rem;color:#888;">Saves every name, position and "Show" box above.</span>
+        <button type="submit" class="btn btn-maroon">Save All Changes</button>
+    </div>
+</form>
 
 <?php require_once APP_ROOT . '/includes/admin-footer.php'; ?>
