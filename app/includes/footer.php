@@ -167,10 +167,13 @@ $fbUrl    = (string)$settingModel->get('facebook_url', 'https://facebook.com/her
 
                 <!-- Stay In The Loop -->
                 <h4 class="site-footer__heading site-footer__heading--static" style="margin-bottom:0.5rem;">Stay in the Loop</h4>
-                <p class="site-footer__newsletter-desc">Get secret festive discounts &amp; first access to new collections.</p>
+                <p class="site-footer__newsletter-desc">Get secret festive discounts &amp; first access to new collections on WhatsApp.</p>
                 <form id="newsletter-subscribe-form" class="newsletter-form" action="<?= url('/api/subscribe.php') ?>" method="POST">
                     <?= csrf_field() ?>
-                    <input type="email" name="email" class="newsletter-input" placeholder="Enter your email address" required>
+                    <label for="newsletter-phone" class="sr-only">Mobile number</label>
+                    <input type="tel" id="newsletter-phone" name="phone" class="newsletter-input"
+                           inputmode="numeric" autocomplete="tel-national" maxlength="16"
+                           placeholder="Enter your mobile number" required>
                     <button type="submit" class="newsletter-btn">Join</button>
                 </form>
             </div>

@@ -531,14 +531,16 @@ CREATE TABLE `reviews` (
   COMMENT='Customer reviews on products with moderation';
 
 -- =============================================================================
--- TABLE: subscribers (newsletter email signups)
+-- TABLE: subscribers (footer "Stay in the Loop" mobile number signups)
 -- =============================================================================
 CREATE TABLE `subscribers` (
   `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `email`      VARCHAR(255)    NOT NULL,
+  `email`      VARCHAR(255)        NULL DEFAULT NULL COMMENT 'Older email signups',
+  `phone`      VARCHAR(20)         NULL DEFAULT NULL COMMENT '10-digit mobile number',
   `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_subscribers_email` (`email`)
+  UNIQUE KEY `uq_subscribers_email` (`email`),
+  UNIQUE KEY `uq_subscribers_phone` (`phone`)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci

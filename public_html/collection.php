@@ -83,7 +83,7 @@ foreach ($productModel->getExtraSubcategories($catMeta['slug'], array_column($ca
 // Age filter lists the sizes actually stocked in this section (falls back to the usual ones)
 $ageOptions = $productModel->getSizeLabelsInUse($catMeta['slug']);
 if (empty($ageOptions)) {
-    $ageOptions = ['0-6M', '6-12M', '1Y', '2Y', '3Y', '4Y', '5Y', '6Y'];
+    $ageOptions = array_column(catalog_size_chart(), 'size');
 }
 $promoOffer   = $productModel->getActivePromo();
 
