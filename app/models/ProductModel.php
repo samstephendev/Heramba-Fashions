@@ -8,6 +8,8 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/helpers/catalog.php';
+
 class ProductModel
 {
     private PDO $db;
@@ -220,12 +222,11 @@ class ProductModel
 
         try {
             $stmt = $this->db->prepare(
-                'SELECT sub.*, COUNT(p.id) AS product_count
+                'SELECT sub.*,
+                        (SELECT COUNT(*) FROM products p WHERE p.category_id = sub.id AND p.is_active = 1) AS product_count
                  FROM categories sub
                  JOIN categories parent ON sub.parent_id = parent.id
-                 LEFT JOIN products p ON p.category_id = sub.id AND p.is_active = 1
                  WHERE parent.slug = :pslug AND sub.is_active = 1
-                 GROUP BY sub.id
                  ORDER BY sub.sort_order ASC, sub.name ASC'
             );
             $stmt->execute([':pslug' => $slug]);
@@ -316,13 +317,24 @@ class ProductModel
         }
 
         // Images
-        $imgStmt = $this->db->prepare(
-            'SELECT image_path, alt_text, is_primary, position
-             FROM product_images
-             WHERE product_id = :id
-             ORDER BY is_primary DESC, position ASC'
-        );
-        $imgStmt->execute([':id' => $product['id']]);
+        // The colour column comes from a later SQL update; fall back if it is not there yet.
+        try {
+            $imgStmt = $this->db->prepare(
+                'SELECT image_path, alt_text, is_primary, position, color
+                 FROM product_images
+                 WHERE product_id = :id
+                 ORDER BY is_primary DESC, position ASC'
+            );
+            $imgStmt->execute([':id' => $product['id']]);
+        } catch (PDOException $e) {
+            $imgStmt = $this->db->prepare(
+                'SELECT image_path, alt_text, is_primary, position
+                 FROM product_images
+                 WHERE product_id = :id
+                 ORDER BY is_primary DESC, position ASC'
+            );
+            $imgStmt->execute([':id' => $product['id']]);
+        }
         $product['images'] = $imgStmt->fetchAll();
 
         // Variants (grouped for display)
@@ -330,10 +342,14 @@ class ProductModel
             'SELECT id, age_label, color, sku, stock_qty, is_active
              FROM product_variants
              WHERE product_id = :id AND is_active = 1
-             ORDER BY age_label, color'
+             ORDER BY id'
         );
         $varStmt->execute([':id' => $product['id']]);
-        $product['variants'] = $varStmt->fetchAll();
+        $variants = $varStmt->fetchAll();
+        // Youngest size first, then colour in the order it was added
+        $order = array_flip(catalog_sort_sizes(array_column($variants, 'age_label')));
+        usort($variants, static fn ($a, $b) => [$order[trim((string) $a['age_label'])] ?? 0, (int) $a['id']] <=> [$order[trim((string) $b['age_label'])] ?? 0, (int) $b['id']]);
+        $product['variants'] = $variants;
 
         return $product;
     }
@@ -377,15 +393,129 @@ class ProductModel
     {
         $where = $includeInactive ? '' : 'WHERE c.is_active = 1';
         $stmt  = $this->db->prepare(
-            "SELECT c.*, COUNT(p.id) AS product_count
+            "SELECT c.*,
+                    (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_active = 1) AS product_count
              FROM categories c
-             LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
              {$where}
-             GROUP BY c.id
              ORDER BY c.sort_order ASC, c.name ASC"
         );
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Categories as a tree: each main section with its subcategories under 'children'.
+     * Used by the admin category page and the product form dropdown.
+     */
+    public function getCategoryTree(bool $includeInactive = true): array
+    {
+        $all = $this->getCategories($includeInactive);
+        $ids = array_map(static fn ($c) => (int) $c['id'], $all);
+        $children = [];
+        foreach ($all as $c) {
+            $pid = (int) ($c['parent_id'] ?? 0);
+            if ($pid > 0 && in_array($pid, $ids, true)) {
+                $children[$pid][] = $c;
+            }
+        }
+        $tree = [];
+        foreach ($all as $c) {
+            $pid = (int) ($c['parent_id'] ?? 0);
+            if ($pid === 0 || !in_array($pid, $ids, true)) {
+                $c['children'] = $children[(int) $c['id']] ?? [];
+                $tree[] = $c;
+            }
+        }
+        return $tree;
+    }
+
+    /** Admin: create a subcategory (or a main section when $parentId is null). Returns new id. */
+    public function adminCreateCategory(string $name, ?int $parentId, int $sortOrder, int $adminId): int
+    {
+        $prefix = '';
+        if ($parentId) {
+            $p = $this->db->prepare('SELECT slug FROM categories WHERE id = :id LIMIT 1');
+            $p->execute([':id' => $parentId]);
+            $parentSlug = (string) ($p->fetchColumn() ?: '');
+            if ($parentSlug === '') {
+                throw new InvalidArgumentException('Parent category not found.');
+            }
+            $prefix = preg_replace('/-wear$/', '', $parentSlug) . '-';
+        }
+        $base = Sanitize::slug($prefix . $name, 110) ?: 'category';
+        $slug = $base;
+        $check = $this->db->prepare('SELECT COUNT(*) FROM categories WHERE slug = :slug');
+        for ($i = 2; ; $i++) {
+            $check->execute([':slug' => $slug]);
+            if ((int) $check->fetchColumn() === 0) {
+                break;
+            }
+            $slug = $base . '-' . $i;
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO categories (parent_id, name, slug, sort_order, is_active)
+             VALUES (:pid, :name, :slug, :sort, 1)'
+        );
+        $stmt->execute([
+            ':pid'  => $parentId ?: null,
+            ':name' => $name,
+            ':slug' => $slug,
+            ':sort' => $sortOrder,
+        ]);
+        $id = (int) $this->db->lastInsertId();
+        db_audit_log('CATEGORY_CREATED', ['name' => $name, 'slug' => $slug, 'parent_id' => $parentId], $adminId, 'categories', $id);
+        return $id;
+    }
+
+    /** Admin: rename / reorder / show-hide a category. The slug (web address) stays the same. */
+    public function adminUpdateCategory(int $id, string $name, int $sortOrder, bool $isActive, int $adminId): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE categories SET name = :name, sort_order = :sort, is_active = :active WHERE id = :id'
+        );
+        $stmt->execute([':name' => $name, ':sort' => $sortOrder, ':active' => (int) $isActive, ':id' => $id]);
+        db_audit_log('CATEGORY_UPDATED', ['name' => $name, 'sort_order' => $sortOrder, 'is_active' => $isActive], $adminId, 'categories', $id);
+        return true;
+    }
+
+    /**
+     * Active subcategories of a main section that are not already in $knownSlugs.
+     * Lets categories added in the admin panel appear in the menu and collection tiles.
+     */
+    public function getExtraSubcategories(string $parentSlug, array $knownSlugs): array
+    {
+        return array_values(array_filter(
+            $this->getSubcategories($parentSlug),
+            static fn (array $s) => !in_array($s['slug'], $knownSlugs, true)
+        ));
+    }
+
+    /**
+     * Size labels in use on active products, youngest first. Optionally limited to a main section.
+     */
+    public function getSizeLabelsInUse(?string $categorySlug = null): array
+    {
+        $map = ['girls' => 'girls-wear', 'boys' => 'boys-wear', 'infant' => 'infant-wear', 'festive' => 'festive-wear'];
+        $slug = $categorySlug !== null ? ($map[$categorySlug] ?? $categorySlug) : null;
+        try {
+            $sql = 'SELECT DISTINCT pv.age_label
+                    FROM product_variants pv
+                    JOIN products p ON p.id = pv.product_id AND p.is_active = 1
+                    LEFT JOIN categories c ON c.id = p.category_id
+                    LEFT JOIN categories parent_c ON parent_c.id = c.parent_id
+                    WHERE pv.is_active = 1';
+            $params = [];
+            if ($slug) {
+                $sql .= ' AND (c.slug = :s1 OR parent_c.slug = :s2)';
+                $params = [':s1' => $slug, ':s2' => $slug];
+            }
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            return catalog_sort_sizes($stmt->fetchAll(PDO::FETCH_COLUMN));
+        } catch (PDOException $e) {
+            return [];
+        }
     }
 
     /** Find category by slug. */
@@ -730,6 +860,87 @@ class ProductModel
             db_audit_log('VARIANT_UPDATED', ['variant_id' => $variantId, 'data' => $data], $adminId, 'product_variants', $variantId);
         }
         return $ok;
+    }
+
+    /**
+     * Admin: add every size × colour pair in one go. Pairs that already exist are skipped.
+     * Returns ['added' => n, 'skipped' => n].
+     */
+    public function addVariantsBulk(int $productId, array $sizes, array $colors, int $stockQty, string $skuPrefix, int $adminId): array
+    {
+        $existing = [];
+        foreach ($this->getProductVariants($productId) as $v) {
+            $existing[strtolower(trim((string) $v['age_label'])) . '|' . strtolower(trim((string) ($v['color'] ?? '')))] = true;
+        }
+        if (empty($colors)) {
+            $colors = [null];
+        }
+        $skuPrefix = strtoupper(trim(preg_replace('/[^A-Za-z0-9\-]/', '', $skuPrefix) ?? ''));
+        $skuCheck  = $this->db->prepare('SELECT COUNT(*) FROM product_variants WHERE sku = :sku');
+
+        $added = 0;
+        $skipped = 0;
+        $this->db->beginTransaction();
+        try {
+            foreach ($colors as $color) {
+                foreach ($sizes as $size) {
+                    $key = strtolower($size) . '|' . strtolower((string) $color);
+                    if (isset($existing[$key])) {
+                        $skipped++;
+                        continue;
+                    }
+                    $sku = null;
+                    if ($skuPrefix !== '') {
+                        $colorCode = $color ? strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $color) ?: 'X', 0, 3)) : '';
+                        $sku = $skuPrefix . ($colorCode ? '-' . $colorCode : '') . '-' . strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $size));
+                        $skuCheck->execute([':sku' => $sku]);
+                        if ((int) $skuCheck->fetchColumn() > 0) {
+                            $sku = null; // keep going without a SKU rather than fail the whole batch
+                        }
+                    }
+                    $this->addVariant($productId, [
+                        'age_label' => $size,
+                        'color'     => $color,
+                        'sku'       => $sku,
+                        'stock_qty' => $stockQty,
+                    ]);
+                    $existing[$key] = true;
+                    $added++;
+                }
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        db_audit_log('VARIANTS_BULK_ADDED', ['product_id' => $productId, 'added' => $added, 'skipped' => $skipped], $adminId, 'products', $productId);
+        return ['added' => $added, 'skipped' => $skipped];
+    }
+
+    /** Admin: set the stock of one of this product's variants. */
+    public function setProductVariantStock(int $variantId, int $productId, int $stockQty, int $adminId): bool
+    {
+        $stmt = $this->db->prepare('UPDATE product_variants SET stock_qty = :stock WHERE id = :id AND product_id = :pid');
+        $stmt->execute([':stock' => max(0, $stockQty), ':id' => $variantId, ':pid' => $productId]);
+        db_audit_log('STOCK_OVERRIDDEN', ['variant_id' => $variantId, 'new_stock' => $stockQty, 'reason' => 'product form'], $adminId, 'product_variants', $variantId);
+        return true;
+    }
+
+    /**
+     * Admin: tag a gallery photo with the colour it shows, so the product page
+     * switches to it when a shopper picks that colour. Needs the
+     * sql/updates/add-category-and-colour-photos.sql update; returns false without it.
+     */
+    public function setImageColor(int $imageId, int $productId, ?string $color, int $adminId): bool
+    {
+        try {
+            $stmt = $this->db->prepare('UPDATE product_images SET color = :color WHERE id = :id AND product_id = :pid');
+            $stmt->execute([':color' => $color, ':id' => $imageId, ':pid' => $productId]);
+        } catch (PDOException $e) {
+            return false;
+        }
+        db_audit_log('PRODUCT_IMAGE_COLOR_SET', ['image_id' => $imageId, 'color' => $color], $adminId, 'product_images', $imageId);
+        return true;
     }
 
     /** Admin: delete variant. */

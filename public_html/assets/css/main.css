@@ -1653,6 +1653,10 @@ h1, h2, h3, h4, h5, h6 {
     color: #FFF9F3;
 }
 
+.size-chip-btn[hidden] {
+    display: none;
+}
+
 .size-chip-btn:disabled {
     opacity: 0.4;
     text-decoration: line-through;
@@ -1663,6 +1667,7 @@ h1, h2, h3, h4, h5, h6 {
 /* Color Swatches */
 .color-swatches-list {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.65rem;
 }
 

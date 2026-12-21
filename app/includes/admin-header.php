@@ -538,6 +538,9 @@ $pageTitle = isset($pageTitle) ? e($pageTitle) . ' — Heramba Admin' : 'Heramba
         <a href="<?= e(url('/admin/products.php')) ?>" class="admin-nav-item <?= in_array($currentPage, ['products.php', 'product-form.php'], true) ? 'active' : '' ?>">
             <span class="admin-nav-icon">🛍️</span> Products
         </a>
+        <a href="<?= e(url('/admin/categories.php')) ?>" class="admin-nav-item <?= $currentPage === 'categories.php' ? 'active' : '' ?>">
+            <span class="admin-nav-icon">🗂️</span> Categories
+        </a>
         <a href="<?= e(url('/admin/stock.php')) ?>" class="admin-nav-item <?= $currentPage === 'stock.php' ? 'active' : '' ?>">
             <span class="admin-nav-icon">📦</span> Stock & Inventory
         </a>
