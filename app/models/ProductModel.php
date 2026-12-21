@@ -300,6 +300,24 @@ class ProductModel
     }
 
     /**
+     * Admin: a web address name for a product that no other product uses yet,
+     * built from its name (e.g. "Royal Maroon Frock" -> "royal-maroon-frock", "-2", ...).
+     */
+    public function uniqueProductSlug(string $name, int $excludeId = 0): string
+    {
+        $base  = Sanitize::slug($name, 180) ?: 'product';
+        $slug  = $base;
+        $check = $this->db->prepare('SELECT COUNT(*) FROM products WHERE slug = :slug AND id <> :id');
+        for ($i = 2; ; $i++) {
+            $check->execute([':slug' => $slug, ':id' => $excludeId]);
+            if ((int) $check->fetchColumn() === 0) {
+                return $slug;
+            }
+            $slug = $base . '-' . $i;
+        }
+    }
+
+    /**
      * Full product detail by slug — includes all images and variants.
      * Returns null if not found or not active.
      */
