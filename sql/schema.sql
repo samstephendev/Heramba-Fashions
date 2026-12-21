@@ -575,7 +575,8 @@ INSERT IGNORE INTO `categories` (`name`, `slug`, `sort_order`) VALUES
 ('Girls Wear',   'girls-wear',   1),
 ('Boys Wear',    'boys-wear',    2),
 ('Infant Wear',  'infant-wear',  3),
-('Festive Wear', 'festive-wear', 4);
+('Festive Wear', 'festive-wear', 4),
+('Unisex Kids',  'unisex-wear',  5);  -- listed under both Girls Wear and Boys Wear
 
 -- Subcategories for Girls Wear
 INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALUES
@@ -585,6 +586,10 @@ INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALU
 ((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Pattu Pavadai', 'girls-pattu-pavadai', 4),
 ((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Casual Wear', 'girls-casual-wear', 5),
 ((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Co-ord Sets', 'girls-coord-sets', 6);
+
+-- Subcategories for Unisex Kids (shown under both Girls Wear and Boys Wear)
+INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALUES
+((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'unisex-wear' LIMIT 1) AS t), 'Sweatshirt & Jogger Sets', 'unisex-sweatshirt-sets', 1);
 
 -- Subcategories for Boys Wear
 INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALUES

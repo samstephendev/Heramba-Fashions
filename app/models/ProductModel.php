@@ -12,6 +12,9 @@ require_once dirname(__DIR__) . '/helpers/catalog.php';
 
 class ProductModel
 {
+    /** Main section whose products appear under both Girls Wear and Boys Wear. */
+    public const UNISEX_SLUG = 'unisex-wear';
+
     private PDO $db;
 
     public function __construct()
@@ -43,7 +46,7 @@ class ProductModel
             elseif ($catSlug === 'infant') $catSlug = 'infant-wear';
             elseif ($catSlug === 'festive') $catSlug = 'festive-wear';
 
-            $where[] = '(c.slug = :cat_slug OR parent_c.slug = :parent_slug)';
+            $where[] = '(c.slug = :cat_slug OR parent_c.slug = :parent_slug' . self::unisexClause($catSlug) . ')';
             $params[':cat_slug']    = $catSlug;
             $params[':parent_slug'] = $catSlug;
         }
@@ -184,7 +187,7 @@ class ProductModel
             elseif ($cat === 'infant') $cat = 'infant-wear';
             elseif ($cat === 'festive') $cat = 'festive-wear';
 
-            $where .= ' AND (c.slug = :cat OR parent_c.slug = :pcat)';
+            $where .= ' AND (c.slug = :cat OR parent_c.slug = :pcat' . self::unisexClause($cat) . ')';
             $params[':cat'] = $cat;
             $params[':pcat'] = $cat;
         }
@@ -485,10 +488,28 @@ class ProductModel
      */
     public function getExtraSubcategories(string $parentSlug, array $knownSlugs): array
     {
+        $subs = $this->getSubcategories($parentSlug);
+        // Unisex subcategories (e.g. Sweatshirt & Jogger Sets) are shown under both Girls and Boys
+        if (self::unisexClause($parentSlug) !== '') {
+            $subs = array_merge($subs, $this->getSubcategories(self::UNISEX_SLUG));
+        }
         return array_values(array_filter(
-            $this->getSubcategories($parentSlug),
+            $subs,
             static fn (array $s) => !in_array($s['slug'], $knownSlugs, true)
         ));
+    }
+
+    /**
+     * Products in the "Unisex Kids" section (and its subcategories) are listed under
+     * both Girls Wear and Boys Wear. Returns the extra SQL to OR into a section filter.
+     */
+    private static function unisexClause(?string $sectionSlug): string
+    {
+        $s = (string) $sectionSlug;
+        if (!in_array($s, ['girls', 'boys', 'girls-wear', 'boys-wear'], true)) {
+            return '';
+        }
+        return " OR c.slug = '" . self::UNISEX_SLUG . "' OR parent_c.slug = '" . self::UNISEX_SLUG . "'";
     }
 
     /**
@@ -507,7 +528,7 @@ class ProductModel
                     WHERE pv.is_active = 1';
             $params = [];
             if ($slug) {
-                $sql .= ' AND (c.slug = :s1 OR parent_c.slug = :s2)';
+                $sql .= ' AND (c.slug = :s1 OR parent_c.slug = :s2' . self::unisexClause($slug) . ')';
                 $params = [':s1' => $slug, ':s2' => $slug];
             }
             $stmt = $this->db->prepare($sql);
