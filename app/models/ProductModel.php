@@ -115,14 +115,15 @@ class ProductModel
             $params[':q4'] = $like;
         }
 
-        // Whitelisted Order By
-        $orderBy = match ($filters['sort'] ?? 'newest') {
+        // Whitelisted Order By. Products marked "New Arrival" (is_new = 1) always
+        // come first; the chosen sort then orders within each group.
+        $orderBy = 'p.is_new DESC, ' . match ($filters['sort'] ?? 'newest') {
             'price_asc'  => 'p.base_price ASC',
             'price_desc' => 'p.base_price DESC',
             'name_asc'   => 'p.name ASC',
             'popular'    => 'p.is_featured DESC, p.created_at DESC',
             default      => 'p.created_at DESC',
-        };
+        } . ', p.id DESC';
 
         $whereClause = implode(' AND ', $where);
         $offset      = max(0, ($page - 1) * $perPage);
@@ -263,7 +264,7 @@ class ProductModel
                 $params[':cid'] = $categoryId;
             }
 
-            $sql .= ' ORDER BY p.is_featured DESC, p.created_at DESC LIMIT :limit';
+            $sql .= ' ORDER BY p.is_new DESC, p.is_featured DESC, p.created_at DESC, p.id DESC LIMIT :limit';
 
             $stmt = $this->db->prepare($sql);
             foreach ($params as $k => $v) {

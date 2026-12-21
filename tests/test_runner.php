@@ -1061,6 +1061,11 @@ report("Seeded /uploads/ path is kept as is", image_url('/uploads/products/x/1.j
 report("Banner /media.php and /assets paths are kept", image_url('/media.php?f=banner_ab12cd34ef567890.jpg') === $base . '/media.php?f=banner_ab12cd34ef567890.jpg' && image_url('/assets/images/banner1.svg') === $base . '/assets/images/banner1.svg');
 report("Full URLs pass through and empty paths get the placeholder", image_url('https://cdn.example.com/a.jpg') === 'https://cdn.example.com/a.jpg' && str_ends_with(image_url(''), '/assets/images/placeholder.svg'));
 
+// New arrivals always come first in shop listings, whatever sort is chosen
+$pmSrcNew = file_get_contents(APP_ROOT . '/models/ProductModel.php');
+report("Shop listings put new arrivals first for every sort", str_contains($pmSrcNew, "\$orderBy = 'p.is_new DESC, ' . match"));
+report("\"You May Also Like\" puts new arrivals first", str_contains($pmSrcNew, "ORDER BY p.is_new DESC, p.is_featured DESC"));
+
 echo "\n========================================================\n";
 $total = count($results);
 $pass = count(array_filter($results, fn($r) => $r['passed']));
