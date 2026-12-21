@@ -284,12 +284,12 @@ require_once APP_ROOT . '/includes/admin-header.php';
                 <input type="hidden" name="action" value="mark_paid">
                 
                 <div class="form-group">
-                    <label class="form-label" style="font-size:0.75rem;">UPI Transaction ID / UTR (optional)</label>
-                    <input type="text" name="payment_ref" class="form-control" placeholder="e.g. 4123891023">
+                    <label class="form-label" style="font-size:0.75rem;">Payment reference number (optional)</label>
+                    <input type="text" name="payment_ref" class="form-control" placeholder="12-digit number on the UPI payment screenshot">
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" style="font-size:0.75rem;">Internal Note</label>
+                    <label class="form-label" style="font-size:0.75rem;">Note for your records</label>
                     <input type="text" name="note" class="form-control" value="Payment verified on WhatsApp via UPI screenshot">
                 </div>
 
@@ -335,8 +335,8 @@ require_once APP_ROOT . '/includes/admin-header.php';
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Change Note (visible in tracking)</label>
-                    <input type="text" name="note" class="form-control" placeholder="e.g. Courier: Delhivery AWB# 12345678">
+                    <label class="form-label">Message for the customer (shown on order tracking)</label>
+                    <input type="text" name="note" class="form-control" placeholder="e.g. Sent by Delhivery, tracking number 12345678">
                 </div>
 
                 <button type="submit" class="btn btn-maroon" style="width:100%;justify-content:center;">

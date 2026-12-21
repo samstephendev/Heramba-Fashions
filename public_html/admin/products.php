@@ -112,7 +112,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                     </td>
                     <td>
                         <strong><?= e($p['name']) ?></strong>
-                        <div style="font-size:0.75rem;color:#888;"><?= e($p['slug']) ?></div>
                     </td>
                     <td>
                         <span style="font-size:0.85rem;font-weight:500;"><?= e($p['category_name'] ?? 'Uncategorized') ?></span>

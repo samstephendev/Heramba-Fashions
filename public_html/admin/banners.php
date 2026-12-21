@@ -20,6 +20,53 @@ $topbarTitle = 'Promotional Banners';
 $bannerModel = new BannerModel();
 $adminId     = (int) Session::userId();
 
+// ── Plain-language choices (so staff never type links or colour codes) ──────
+// Where the banner's button can send shoppers: link => label.
+$bannerDestinations = ['Main pages' => [
+    '/collection.php'    => 'All products',
+    '/new-arrivals.php'  => 'New arrivals',
+    '/offers.php'        => 'Offers & discounts',
+]];
+// collection.php understands these four sections. Unisex items have no page of
+// their own (they show under Girls and Boys), so only their sub-categories are offered.
+$sectionParam = ['girls-wear' => 'girls', 'boys-wear' => 'boys', 'infant-wear' => 'infant', 'festive-wear' => 'festive', 'unisex-wear' => 'girls'];
+foreach ((new ProductModel())->getCategoryTree(false) as $top) {
+    $param = $sectionParam[$top['slug']] ?? null;
+    if ($param === null) {
+        continue;
+    }
+    $group = $top['slug'] === 'unisex-wear' ? [] : [('/collection.php?cat=' . $param) => 'All ' . $top['name']];
+    foreach ($top['children'] as $sub) {
+        $group['/collection.php?cat=' . $param . '&sub=' . rawurlencode((string) $sub['slug'])] = $top['name'] . ' › ' . $sub['name'];
+    }
+    if ($group) {
+        $bannerDestinations[$top['name']] = $group;
+    }
+}
+$destinationLabel = static function (string $link) use ($bannerDestinations): string {
+    foreach ($bannerDestinations as $group) {
+        if (isset($group[$link])) {
+            return $group[$link];
+        }
+    }
+    return 'Shop page';
+};
+
+$bannerColours = [
+    '#FAF4EB' => 'Cream',
+    '#FBEFF1' => 'Blush pink',
+    '#FDF1E7' => 'Peach',
+    '#EEF6F1' => 'Mint',
+    '#EEF3FA' => 'Sky blue',
+    '#F3EFF8' => 'Lavender',
+];
+
+$readyMadeDesigns = [
+    '/assets/images/banner1.svg' => 'Design 1',
+    '/assets/images/banner2.svg' => 'Design 2',
+    '/assets/images/banner3.svg' => 'Design 3',
+];
+
 // ── POST Handlers ─────────────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
@@ -30,11 +77,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $subtitle   = trim($_POST['subtitle'] ?? '');
         $badgeText  = trim($_POST['badge_text'] ?? '');
         $buttonText = trim($_POST['button_text'] ?? 'Shop Now');
-        $buttonUrl  = trim($_POST['button_url'] ?? '/collection.php');
-        $bgColor    = trim($_POST['bg_color'] ?? '#FAF4EB');
+        $buttonUrl  = trim($_POST['button_url'] ?? '');
+        $bgColor    = strtoupper(trim($_POST['bg_color'] ?? ''));
         $sortOrder  = (int)($_POST['sort_order'] ?? 0);
         $isActive   = !empty($_POST['is_active']) ? 1 : 0;
-        $imageUrl   = trim($_POST['image_url'] ?? '/assets/images/banner1.svg');
+        $imageUrl   = trim($_POST['image_url'] ?? '');
+
+        // Only accept the choices offered on the form.
+        if ($destinationLabel($buttonUrl) === 'Shop page') {
+            $buttonUrl = '/collection.php';
+        }
+        if (!isset($bannerColours[$bgColor])) {
+            $bgColor = '#FAF4EB';
+        }
+        if (!isset($readyMadeDesigns[$imageUrl])) {
+            $imageUrl = '/assets/images/banner1.svg';
+        }
+        if ($buttonText === '') {
+            $buttonText = 'Shop Now';
+        }
 
         // Handle uploaded file if present
         if (!empty($_FILES['banner_file']['name']) && $_FILES['banner_file']['error'] === UPLOAD_ERR_OK) {
@@ -119,44 +180,68 @@ require_once APP_ROOT . '/includes/admin-header.php';
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Badge Tag</label>
+                        <label class="form-label">Small label above heading</label>
                         <input type="text" name="badge_text" class="form-control" placeholder="e.g. NEW ARRIVALS">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Button Text</label>
+                        <label class="form-label">Button words</label>
                         <input type="text" name="button_text" class="form-control" value="Shop Now">
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Button Target URL</label>
-                    <input type="text" name="button_url" class="form-control" value="/collection.php">
+                    <label class="form-label" for="b_dest">When shoppers tap the button, show them</label>
+                    <select id="b_dest" name="button_url" class="form-control">
+                        <?php foreach ($bannerDestinations as $groupName => $group): ?>
+                            <optgroup label="<?= e($groupName) ?>">
+                                <?php foreach ($group as $link => $label): ?>
+                                    <option value="<?= e($link) ?>"><?= e($label) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label class="form-label">Card Background Tint</label>
-                        <input type="text" name="bg_color" class="form-control" value="#FAF4EB" placeholder="#FAF4EB">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Sort Order</label>
-                        <input type="number" name="sort_order" class="form-control" value="0">
+                <div class="form-group">
+                    <span class="form-label" style="display:block;">Background colour</span>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                        <?php $firstColour = true; foreach ($bannerColours as $hex => $name): ?>
+                            <label style="display:inline-flex;align-items:center;gap:0.35rem;border:1px solid #e0d4dd;border-radius:6px;padding:0.25rem 0.5rem;font-size:0.8rem;background:#fff;cursor:pointer;margin:0;">
+                                <input type="radio" name="bg_color" value="<?= e($hex) ?>" <?= $firstColour ? 'checked' : '' ?> style="width:auto;margin:0;">
+                                <span style="width:16px;height:16px;border-radius:50%;border:1px solid #ccc;background:<?= e($hex) ?>;"></span>
+                                <?= e($name) ?>
+                            </label>
+                        <?php $firstColour = false; endforeach; ?>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Upload Banner Image (JPG/PNG/SVG/WebP)</label>
+                    <label class="form-label">Banner photo</label>
                     <input type="file" name="banner_file" accept="image/*" class="form-control">
+                    <div style="font-size:0.75rem;color:#777;margin-top:0.25rem;">Optional. If you don't upload a photo, the design picked below is used.</div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Or Preset Graphic Path</label>
-                    <input type="text" name="image_url" class="form-control" value="/assets/images/banner1.svg">
+                    <span class="form-label" style="display:block;">No photo? Pick a ready-made design</span>
+                    <div style="display:flex;gap:0.5rem;">
+                        <?php $firstDesign = true; foreach ($readyMadeDesigns as $path => $name): ?>
+                            <label style="flex:1;text-align:center;border:1px solid #e0d4dd;border-radius:6px;padding:0.3rem;font-size:0.75rem;background:#fff;cursor:pointer;margin:0;">
+                                <img src="<?= e(asset($path)) ?>" alt="" style="width:100%;height:48px;object-fit:cover;border-radius:4px;display:block;margin-bottom:0.25rem;">
+                                <input type="radio" name="image_url" value="<?= e($path) ?>" <?= $firstDesign ? 'checked' : '' ?> style="width:auto;margin:0;"> <?= e($name) ?>
+                            </label>
+                        <?php $firstDesign = false; endforeach; ?>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="b_pos">Position in slider</label>
+                    <input type="number" id="b_pos" name="sort_order" class="form-control" value="<?= count($banners) + 1 ?>" min="0">
+                    <div style="font-size:0.75rem;color:#777;margin-top:0.25rem;">1 shows first, 2 second, and so on.</div>
                 </div>
 
                 <div class="form-group" style="display:flex;align-items:center;gap:0.6rem;">
                     <input type="checkbox" id="is_active_b" name="is_active" value="1" checked style="width:auto;">
-                    <label for="is_active_b" style="margin:0;font-weight:600;font-size:0.88rem;">Active in hero slider</label>
+                    <label for="is_active_b" style="margin:0;font-weight:600;font-size:0.88rem;">Show on the homepage</label>
                 </div>
 
                 <button type="submit" class="btn btn-maroon" style="width:100%;justify-content:center;margin-top:0.5rem;">
@@ -170,7 +255,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
     <div>
         <div class="card">
             <div class="card-header">
-                <h2 class="card-title">Configured Banners (<?= count($banners) ?>)</h2>
+                <h2 class="card-title">Your banners (<?= count($banners) ?>)</h2>
             </div>
 
             <div class="table-responsive">
@@ -179,8 +264,8 @@ require_once APP_ROOT . '/includes/admin-header.php';
                         <tr>
                             <th style="width:70px;">Preview</th>
                             <th>Title & Details</th>
-                            <th>Button CTA</th>
-                            <th>Order</th>
+                            <th>Button</th>
+                            <th>Position</th>
                             <th>Status</th>
                             <th style="text-align:right;">Action</th>
                         </tr>
@@ -208,7 +293,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
                             </td>
                             <td>
                                 <span style="font-size:0.8rem;background:#f5edf2;padding:2px 8px;border-radius:4px;color:var(--admin-maroon);">
-                                    <?= e($b['button_text']) ?> → <?= e($b['button_url']) ?>
+                                    <?= e($b['button_text']) ?> → <?= e($destinationLabel((string) $b['button_url'])) ?>
                                 </span>
                             </td>
                             <td><?= (int)$b['sort_order'] ?></td>

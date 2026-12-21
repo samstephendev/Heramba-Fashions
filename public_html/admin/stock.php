@@ -100,7 +100,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
         <form method="POST" action="<?= e(url('/admin/stock.php')) ?>" style="display:flex;align-items:center;gap:0.5rem;">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="update_threshold">
-            <label style="font-size:0.8rem;color:#777;font-weight:600;">Alert Threshold:</label>
+            <label style="font-size:0.8rem;color:#777;font-weight:600;">Warn when stock is at or below:</label>
             <input type="number" name="threshold" value="<?= $threshold ?>" min="1" max="100" class="form-control" style="width:70px;padding:0.3rem 0.5rem;font-size:0.85rem;">
             <button type="submit" class="btn btn-outline btn-sm">Save</button>
         </form>
@@ -122,7 +122,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
 
         <form method="GET" action="<?= e(url('/admin/stock.php')) ?>" style="display:flex;gap:0.5rem;">
             <input type="hidden" name="filter" value="<?= e($filter) ?>">
-            <input type="text" name="q" class="form-control" placeholder="Search product or SKU..." 
+            <input type="text" name="q" class="form-control" placeholder="Search product or size..." 
                    value="<?= e($search) ?>" style="max-width:260px;">
             <button type="submit" class="btn btn-maroon btn-sm">Search</button>
             <?php if ($search !== ''): ?>
@@ -138,7 +138,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                     <th>Product</th>
                     <th>Age / Size</th>
                     <th>Color</th>
-                    <th>SKU</th>
                     <th>Current Quantity</th>
                     <th>Stock Status</th>
                     <th style="text-align:right;">Quick Adjustment</th>
@@ -147,7 +146,7 @@ require_once APP_ROOT . '/includes/admin-header.php';
             <tbody>
             <?php if (empty($variants)): ?>
                 <tr>
-                    <td colspan="7" style="text-align:center;color:#888;padding:2rem;">
+                    <td colspan="6" style="text-align:center;color:#888;padding:2rem;">
                         No items found matching the selected filter.
                     </td>
                 </tr>
@@ -162,7 +161,6 @@ require_once APP_ROOT . '/includes/admin-header.php';
                     </td>
                     <td><strong><?= e($v['age_label']) ?></strong></td>
                     <td><?= e($v['color'] ?? '—') ?></td>
-                    <td><code><?= e($v['sku'] ?? '—') ?></code></td>
                     <td>
                         <span style="font-size:1.1rem;font-weight:700;color:<?= (int)$v['stock_qty'] === 0 ? '#c0392b' : ((int)$v['stock_qty'] <= $threshold ? '#e67e22' : '#27ae60') ?>;">
                             <?= (int)$v['stock_qty'] ?>

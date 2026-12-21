@@ -187,19 +187,19 @@ require_once APP_ROOT . '/includes/admin-header.php';
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Min. Order Value (₹)</label>
+                        <label class="form-label">Minimum order amount (₹)</label>
                         <input type="number" step="0.01" min="0" name="min_order_value" class="form-control" value="<?= e($formVal('min_order_value', '0')) ?>">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Max. Cap (₹ optional)</label>
+                        <label class="form-label">Maximum discount (₹, optional)</label>
                         <input type="number" step="0.01" min="0" name="max_discount" class="form-control" placeholder="No limit" value="<?= e($formVal('max_discount')) ?>">
                         <div style="font-size:0.75rem;color:#777;margin-top:0.25rem;">Percentage offers only.</div>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Usage Limit (optional)</label>
+                    <label class="form-label">How many orders can use it (optional)</label>
                     <input type="number" step="1" min="1" name="usage_limit" class="form-control" placeholder="Unlimited" value="<?= e($formVal('usage_limit')) ?>">
                     <div style="font-size:0.75rem;color:#777;margin-top:0.25rem;">Total number of orders that can use this offer, e.g. 50.</div>
                 </div>
