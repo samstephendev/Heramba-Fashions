@@ -2,6 +2,7 @@
 /**
  * Newsletter Subscribe API Endpoint
  * ==================================
+ * Footer "Stay in the Loop" signup: takes a mobile number (phone=9876543210).
  */
 declare(strict_types=1);
 
@@ -17,8 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 csrf_verify();
 
-$email = post('email');
+$phone = post('phone');
 $contactModel = new ContactModel();
-$res = $contactModel->subscribe($email);
+$res = $contactModel->subscribe($phone);
 
 echo json_encode($res);

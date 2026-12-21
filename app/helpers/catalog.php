@@ -21,6 +21,39 @@ if (!function_exists('catalog_size_presets')) {
         ];
     }
 
+    /**
+     * Size chart, one row per standard size label (same labels as the admin
+     * size tick-boxes and the shop's Age filter). Measurements are of the child,
+     * in inches, except height in cm. Used by the Size Guide page, the size guide
+     * pop-up and the product page's Size Guide tab.
+     *
+     * @return array<int, array{size:string, age:string, chest:string, waist:string, length:string, height:string}>
+     */
+    function catalog_size_chart(): array
+    {
+        $rows = [
+            // size     age label         chest      waist    length     height (cm)
+            ['0-3M',   '0 - 3 Months',   '16"',     '16"',   '12 - 13"', '50 - 60'],
+            ['3-6M',   '3 - 6 Months',   '17"',     '17"',   '13 - 14"', '60 - 68'],
+            ['6-12M',  '6 - 12 Months',  '18 - 19"', '18"',  '15 - 16"', '68 - 76'],
+            ['12-18M', '12 - 18 Months', '19 - 20"', '19"',  '17 - 18"', '76 - 82'],
+            ['18-24M', '18 - 24 Months', '20"',     '19.5"', '18 - 19"', '82 - 88'],
+            ['1-2Y',   '1 - 2 Years',    '20 - 21"', '20"',  '18 - 20"', '78 - 86'],
+            ['2-3Y',   '2 - 3 Years',    '21 - 22"', '21"',  '21 - 23"', '86 - 94'],
+            ['3-4Y',   '3 - 4 Years',    '22 - 23"', '22"',  '24 - 26"', '94 - 102'],
+            ['4-5Y',   '4 - 5 Years',    '23 - 24"', '23"',  '26 - 28"', '102 - 110'],
+            ['5-6Y',   '5 - 6 Years',    '24 - 25"', '24"',  '29 - 31"', '110 - 118'],
+            ['6-7Y',   '6 - 7 Years',    '25 - 26"', '24.5"', '31 - 33"', '118 - 124'],
+            ['7-8Y',   '7 - 8 Years',    '26 - 27"', '25"',  '33 - 35"', '124 - 130'],
+            ['8-9Y',   '8 - 9 Years',    '27 - 28"', '25.5"', '35 - 37"', '130 - 136'],
+            ['9-10Y',  '9 - 10 Years',   '28 - 29"', '26"',  '37 - 39"', '136 - 142'],
+        ];
+        return array_map(
+            static fn (array $r) => array_combine(['size', 'age', 'chest', 'waist', 'length', 'height'], $r),
+            $rows
+        );
+    }
+
     /** Sort key for a size label: its starting age in months ("3-4Y" → 36, "6-12M" → 6). */
     function catalog_size_sort_key(string $label): float
     {

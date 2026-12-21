@@ -471,30 +471,14 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
 <div class="modal-backdrop" id="size-guide-modal" role="dialog" aria-modal="true" aria-label="Heramba Fashion Size Guide">
     <div class="modal-box">
         <button type="button" class="modal-close" id="close-size-guide-modal" aria-label="Close size guide">✕</button>
-        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); margin-bottom:0.5rem;">Heramba Fashion — Kidswear Size Guide</h2>
+        <h2 style="font-family:var(--font-serif); color:var(--color-maroon); margin-bottom:0.5rem; padding-right:2.5rem;">Heramba Fashion — Kidswear Size Guide</h2>
         <p style="font-size:0.875rem; color:var(--color-dark-muted); margin-bottom:1.25rem;">
-            All measurements are in inches. Need help choosing a size? Contact us directly on WhatsApp!
+            Measurements are of your child, in inches (height in cm). Need help choosing a size? Contact us directly on WhatsApp!
         </p>
-        <table class="size-table">
-            <thead>
-                <tr>
-                    <th>Age Label</th>
-                    <th>Chest (in)</th>
-                    <th>Waist (in)</th>
-                    <th>Length (in)</th>
-                    <th>Height (cm)</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr><td>0-6 Months</td><td>18 - 19"</td><td>18"</td><td>14 - 15"</td><td>58 - 68 cm</td></tr>
-                <tr><td>6-12 Months</td><td>19 - 20"</td><td>19"</td><td>16 - 17"</td><td>68 - 76 cm</td></tr>
-                <tr><td>1-2 Years</td><td>20 - 21"</td><td>20"</td><td>18 - 20"</td><td>76 - 86 cm</td></tr>
-                <tr><td>2-3 Years</td><td>22 - 23"</td><td>21"</td><td>21 - 23"</td><td>86 - 94 cm</td></tr>
-                <tr><td>3-4 Years</td><td>23 - 24"</td><td>22"</td><td>24 - 26"</td><td>94 - 102 cm</td></tr>
-                <tr><td>4-5 Years</td><td>24 - 25"</td><td>23"</td><td>27 - 29"</td><td>102 - 110 cm</td></tr>
-                <tr><td>5-6 Years</td><td>25 - 26"</td><td>24"</td><td>30 - 32"</td><td>110 - 118 cm</td></tr>
-            </tbody>
-        </table>
+        <?php require APP_ROOT . '/includes/size-chart-table.php'; ?>
+        <p style="font-size:0.8rem; color:var(--color-dark-muted); margin-top:0.75rem;">
+            Between two sizes? Pick the bigger one. <a href="<?= url('/size-guide.php') ?>" style="color:var(--color-maroon); text-decoration:underline;">How to measure</a>
+        </p>
     </div>
 </div>
 

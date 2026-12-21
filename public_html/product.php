@@ -376,25 +376,8 @@ require_once APP_ROOT . '/includes/header.php';
         </button>
         <!-- Tab 3: Size Guide Table -->
         <div class="product-tab-pane" id="tab-sizeguide" role="tabpanel">
-            <table class="size-table">
-                <thead>
-                    <tr>
-                        <th>Size / Age</th>
-                        <th>Chest (in)</th>
-                        <th>Waist (in)</th>
-                        <th>Garment Length (in)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td>0-6 Months</td><td>18 - 19"</td><td>18"</td><td>15"</td></tr>
-                    <tr><td>6-12 Months</td><td>19 - 20"</td><td>19"</td><td>17"</td></tr>
-                    <tr><td>1-2 Years</td><td>20 - 21"</td><td>20"</td><td>19"</td></tr>
-                    <tr><td>2-3 Years</td><td>22 - 23"</td><td>21"</td><td>22"</td></tr>
-                    <tr><td>3-4 Years</td><td>23 - 24"</td><td>22"</td><td>25"</td></tr>
-                    <tr><td>4-5 Years</td><td>24 - 25"</td><td>23"</td><td>28"</td></tr>
-                    <tr><td>5-6 Years</td><td>25 - 26"</td><td>24"</td><td>31"</td></tr>
-                </tbody>
-            </table>
+            <?php require APP_ROOT . '/includes/size-chart-table.php'; ?>
+            <p style="font-size:0.85rem; color:var(--color-dark-muted); margin-top:0.75rem;">Measurements are of your child. Between two sizes? Pick the bigger one.</p>
         </div>
 
         <!-- Mobile Accordion Header 4 -->

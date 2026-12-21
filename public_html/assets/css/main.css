@@ -2024,3 +2024,11 @@ h1, h2, h3, h4, h5, h6 {
 .toast-notice.is-visible {
     transform: translateX(-50%) translateY(0);
 }
+
+/* Shared size chart table wrapper (scrolls sideways on narrow screens) */
+.size-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.size-table-wrap .size-table { margin-top: 0; }
+.size-table-wrap .size-table td:first-child { white-space: nowrap; }
