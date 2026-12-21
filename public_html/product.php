@@ -45,7 +45,23 @@ foreach ($variants as $v) {
         $colors[] = $v['color'];
     }
 }
+// Start on the first colour that still has stock
 $selectedColor = $colors[0] ?? null;
+foreach ($variants as $v) {
+    if (!empty($v['color']) && (int)$v['stock_qty'] > 0) {
+        $selectedColor = $v['color'];
+        break;
+    }
+}
+
+// Photo to show first: the selected colour's photo if one is tagged, otherwise the primary
+$colorPhoto = [];
+foreach ($images as $img) {
+    $c = (string)($img['color'] ?? '');
+    if ($c !== '' && !isset($colorPhoto[$c])) {
+        $colorPhoto[$c] = $img['image_path'];
+    }
+}
 
 // Primary Image
 $primaryImg = '/assets/images/placeholder.svg';
@@ -58,6 +74,9 @@ if (!empty($images)) {
     }
     if ($primaryImg === '/assets/images/placeholder.svg' && isset($images[0]['image_path'])) {
         $primaryImg = $images[0]['image_path'];
+    }
+    if ($selectedColor !== null && isset($colorPhoto[$selectedColor])) {
+        $primaryImg = $colorPhoto[$selectedColor];
     }
 }
 
@@ -108,8 +127,9 @@ require_once APP_ROOT . '/includes/header.php';
             <div class="product-gallery__thumbs">
                 <?php if (!empty($images)): ?>
                     <?php foreach ($images as $idx => $img): ?>
-                        <div class="product-thumb <?= $idx === 0 ? 'is-active' : '' ?>" 
-                             data-img-src="<?= e(image_url($img['image_path'])) ?>">
+                        <div class="product-thumb <?= $img['image_path'] === $primaryImg ? 'is-active' : '' ?>" 
+                             data-img-src="<?= e(image_url($img['image_path'])) ?>"
+                             data-color="<?= e((string)($img['color'] ?? '')) ?>">
                             <img src="<?= e(image_url($img['image_path'])) ?>" 
                                  alt="<?= e($product['name']) ?> thumbnail <?= $idx + 1 ?>" 
                                  width="80" 
@@ -180,31 +200,14 @@ require_once APP_ROOT . '/includes/header.php';
                         <span>Select Colour: <strong id="selected-color-label" style="color:var(--color-maroon);"><?= e($selectedColor) ?></strong></span>
                     </div>
                     <div class="color-swatches-list">
-                        <?php 
-                        $colorHexMap = [
-                            'Peach'   => '#FFCBA4',
-                            'Pink'    => '#FFB6C1',
-                            'Red'     => '#B91C1C',
-                            'Purple'  => '#7E22CE',
-                            'Yellow'  => '#FACC15',
-                            'Green'   => '#15803D',
-                            'Navy'    => '#1E3A8A',
-                            'Khaki'   => '#C2B280',
-                            'Denim'   => '#2563EB',
-                            'Ivory'   => '#FFFFF0',
-                            'Maroon'  => '#7A1F3D',
-                            'Gold'    => '#C9A24B',
-                            'Orange'  => '#EA580C',
-                        ];
-                        foreach ($colors as $idx => $cName): 
-                            $cHex = $colorHexMap[$cName] ?? '#CCCCCC';
-                        ?>
+                        <?php foreach ($colors as $cName): ?>
                             <button type="button" 
-                                    class="color-swatch-btn <?= $idx === 0 ? 'is-selected' : '' ?>"
-                                    style="background-color: <?= $cHex ?>;"
+                                    class="color-swatch-btn <?= $cName === $selectedColor ? 'is-selected' : '' ?>"
+                                    style="background-color: <?= e(catalog_color_hex($cName)) ?>;"
                                     data-color-name="<?= e($cName) ?>"
                                     title="<?= e($cName) ?>"
-                                    aria-label="Select color <?= e($cName) ?>">
+                                    aria-pressed="<?= $cName === $selectedColor ? 'true' : 'false' ?>"
+                                    aria-label="Select colour <?= e($cName) ?>">
                             </button>
                         <?php endforeach; ?>
                     </div>
@@ -219,10 +222,13 @@ require_once APP_ROOT . '/includes/header.php';
                 </div>
                 <div class="size-chips-list" id="size-chips-container">
                     <?php 
+                    // With colours, each colour shows only its own sizes (one chip per size).
                     $firstSelectedVariantId = null;
                     foreach ($variants as $idx => $v): 
                         $isSoldOut = ($v['stock_qty'] <= 0);
-                        if (!$isSoldOut && $firstSelectedVariantId === null) {
+                        $vColor    = (string)($v['color'] ?? '');
+                        $isHidden  = !empty($colors) && $vColor !== '' && $vColor !== $selectedColor;
+                        if (!$isSoldOut && !$isHidden && $firstSelectedVariantId === null) {
                             $firstSelectedVariantId = (int)$v['id'];
                         }
                         $isSelected = ($firstSelectedVariantId === (int)$v['id']);
@@ -231,6 +237,8 @@ require_once APP_ROOT . '/includes/header.php';
                                 class="size-chip-btn <?= $isSelected ? 'is-selected' : '' ?>"
                                 data-variant-id="<?= (int)$v['id'] ?>"
                                 data-stock-qty="<?= (int)$v['stock_qty'] ?>"
+                                data-color="<?= e($vColor) ?>"
+                                <?= $isHidden ? 'hidden' : '' ?>
                                 <?= $isSoldOut ? 'disabled title="Out of Stock"' : '' ?>>
                             <?= e($v['age_label']) ?>
                         </button>

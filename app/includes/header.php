@@ -16,6 +16,16 @@ $announcementRight = (string)$settingModel->get('announcement_bar_right', 'No CO
 // Current request URI for active link highlighting
 $currentUri = $_SERVER['REQUEST_URI'] ?? '/';
 $currentPage = basename(parse_url($currentUri, PHP_URL_PATH) ?: 'index.php');
+
+// Subcategories added in Admin › Categories, shown after the built-in menu links
+$navExtraSubcats = ['girls' => [], 'boys' => []];
+try {
+    $navModel = new ProductModel();
+    $navExtraSubcats['girls'] = $navModel->getExtraSubcategories('girls', ['girls-frocks', 'girls-tops-bottoms', 'girls-palazzo-sets', 'girls-pattu-pavadai', 'girls-casual-wear']);
+    $navExtraSubcats['boys']  = $navModel->getExtraSubcategories('boys', ['boys-tshirts', 'boys-shirts', 'boys-shorts', 'boys-jeans', 'boys-casual-sets', 'boys-ethnic-wear']);
+} catch (Throwable $e) {
+    // Menu still works with the built-in links
+}
 $currentCat = $_GET['cat'] ?? '';
 
 // Cart and Wishlist counts
@@ -196,6 +206,9 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
                     <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=girls&sub=girls-palazzo-sets')) ?>">Palazzo Sets</a></li>
                     <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=girls&sub=girls-pattu-pavadai')) ?>">Pattu Pavadai</a></li>
                     <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=girls&sub=girls-casual-wear')) ?>">Casual Wear</a></li>
+                    <?php foreach ($navExtraSubcats['girls'] as $xs): ?>
+                    <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=girls&sub=' . urlencode($xs['slug']))) ?>"><?= e($xs['name']) ?></a></li>
+                    <?php endforeach; ?>
                 </ul>
             </div>
 
@@ -212,6 +225,9 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
                     <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=boys&sub=boys-jeans')) ?>">Jeans &amp; Dungarees</a></li>
                     <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=boys&sub=boys-casual-sets')) ?>">Casual Sets</a></li>
                     <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=boys&sub=boys-ethnic-wear')) ?>">Ethnic Kurta Pyjama</a></li>
+                    <?php foreach ($navExtraSubcats['boys'] as $xs): ?>
+                    <li class="nav-dropdown-item"><a href="<?= e(url('/collection.php?cat=boys&sub=' . urlencode($xs['slug']))) ?>"><?= e($xs['name']) ?></a></li>
+                    <?php endforeach; ?>
                 </ul>
             </div>
 
@@ -341,6 +357,9 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
                 <li><a href="<?= e(url('/collection.php?cat=girls&sub=girls-palazzo-sets')) ?>" class="mobile-nav-sublink">Palazzo Sets</a></li>
                 <li><a href="<?= e(url('/collection.php?cat=girls&sub=girls-pattu-pavadai')) ?>" class="mobile-nav-sublink">Pattu Pavadai</a></li>
                 <li><a href="<?= e(url('/collection.php?cat=girls&sub=girls-casual-wear')) ?>" class="mobile-nav-sublink">Casual Wear</a></li>
+                <?php foreach ($navExtraSubcats['girls'] as $xs): ?>
+                <li><a href="<?= e(url('/collection.php?cat=girls&sub=' . urlencode($xs['slug']))) ?>" class="mobile-nav-sublink"><?= e($xs['name']) ?></a></li>
+                <?php endforeach; ?>
             </ul>
         </li>
 
@@ -360,6 +379,9 @@ $pageDesc = isset($pageDesc) ? e($pageDesc) : 'Adorable handcrafted kidswear for
                 <li><a href="<?= e(url('/collection.php?cat=boys&sub=boys-jeans')) ?>" class="mobile-nav-sublink">Jeans &amp; Dungarees</a></li>
                 <li><a href="<?= e(url('/collection.php?cat=boys&sub=boys-casual-sets')) ?>" class="mobile-nav-sublink">Casual Sets</a></li>
                 <li><a href="<?= e(url('/collection.php?cat=boys&sub=boys-ethnic-wear')) ?>" class="mobile-nav-sublink">Ethnic Kurta Pyjama</a></li>
+                <?php foreach ($navExtraSubcats['boys'] as $xs): ?>
+                <li><a href="<?= e(url('/collection.php?cat=boys&sub=' . urlencode($xs['slug']))) ?>" class="mobile-nav-sublink"><?= e($xs['name']) ?></a></li>
+                <?php endforeach; ?>
             </ul>
         </li>
 

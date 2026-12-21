@@ -74,6 +74,17 @@ $bodyClass = 'page-collection';
 
 $productModel = new ProductModel();
 $priceBounds  = $productModel->getPriceBounds($catMeta['slug']);
+
+// Subcategories added in Admin › Categories show up as extra tiles
+foreach ($productModel->getExtraSubcategories($catMeta['slug'], array_column($catMeta['subcats'], 'slug')) as $extraSub) {
+    $catMeta['subcats'][] = ['name' => $extraSub['name'], 'slug' => $extraSub['slug']];
+}
+
+// Age filter lists the sizes actually stocked in this section (falls back to the usual ones)
+$ageOptions = $productModel->getSizeLabelsInUse($catMeta['slug']);
+if (empty($ageOptions)) {
+    $ageOptions = ['0-6M', '6-12M', '1Y', '2Y', '3Y', '4Y', '5Y', '6Y'];
+}
 $promoOffer   = $productModel->getActivePromo();
 
 // Initial load data
@@ -133,12 +144,11 @@ require_once APP_ROOT . '/includes/header.php';
                     </div>
                     <div class="filter-chips-grid">
                         <?php 
-                        $commonAges = ['0-6M', '6-12M', '1Y', '2Y', '3Y', '4Y', '5Y', '6Y'];
-                        foreach ($commonAges as $age): 
+                        foreach ($ageOptions as $age): 
                         ?>
                             <label class="chip">
-                                <input type="checkbox" name="age[]" value="<?= $age ?>" style="display:none;" class="filter-input-checkbox">
-                                <span><?= $age ?></span>
+                                <input type="checkbox" name="age[]" value="<?= e($age) ?>" style="display:none;" class="filter-input-checkbox">
+                                <span><?= e($age) ?></span>
                             </label>
                         <?php endforeach; ?>
                     </div>

@@ -855,8 +855,10 @@ report(
 $groupByOk = true;
 $groupByChecks = [
     // pattern => description
-    ['GROUP BY sub.id', 'getSubcategories() groups by sub.id (PK of categories)'],
-    ['GROUP BY c.id',   'getCategories() groups by c.id (PK of categories)'],
+    // Category counts use a per-row subquery instead of GROUP BY, so they also work on MariaDB,
+    // which rejects sub.* / c.* with GROUP BY on the primary key under ONLY_FULL_GROUP_BY.
+    ['(SELECT COUNT(*) FROM products p WHERE p.category_id = sub.id AND p.is_active = 1) AS product_count', 'getSubcategories() counts products with a subquery (no GROUP BY)'],
+    ['(SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_active = 1) AS product_count',   'getCategories() counts products with a subquery (no GROUP BY)'],
     ['GROUP BY p.id',   'adminList() inner subquery groups by p.id (PK of products)'],
 ];
 foreach ($groupByChecks as [$pattern, $desc]) {

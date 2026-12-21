@@ -178,6 +178,7 @@ CREATE TABLE `product_images` (
   `product_id` BIGINT UNSIGNED NOT NULL,
   `image_path` VARCHAR(500)    NOT NULL,
   `alt_text`   VARCHAR(255)        NULL DEFAULT NULL,
+  `color`      VARCHAR(60)         NULL DEFAULT NULL COMMENT 'Variant colour this photo shows',
   `is_primary` TINYINT(1)      NOT NULL DEFAULT 0,
   `position`   SMALLINT        NOT NULL DEFAULT 0,
   `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -192,7 +193,7 @@ CREATE TABLE `product_images` (
 
 -- =============================================================================
 -- TABLE: product_variants
--- Age labels: '0-6M', '6-12M', '1Y', '2Y', '3Y', '4Y', '5Y', '6Y'
+-- Age labels: any text, e.g. '0-6M', '6-12M', '1Y', '3-4Y', '9-10Y' (sorted by age in the shop)
 -- =============================================================================
 CREATE TABLE `product_variants` (
   `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -574,7 +575,8 @@ INSERT IGNORE INTO `categories` (`name`, `slug`, `sort_order`) VALUES
 ('Girls Wear',   'girls-wear',   1),
 ('Boys Wear',    'boys-wear',    2),
 ('Infant Wear',  'infant-wear',  3),
-('Festive Wear', 'festive-wear', 4);
+('Festive Wear', 'festive-wear', 4),
+('Unisex Kids',  'unisex-wear',  5);  -- listed under both Girls Wear and Boys Wear
 
 -- Subcategories for Girls Wear
 INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALUES
@@ -582,7 +584,12 @@ INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALU
 ((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Tops & Bottoms', 'girls-tops-bottoms', 2),
 ((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Palazzo Sets', 'girls-palazzo-sets', 3),
 ((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Pattu Pavadai', 'girls-pattu-pavadai', 4),
-((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Casual Wear', 'girls-casual-wear', 5);
+((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Casual Wear', 'girls-casual-wear', 5),
+((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'girls-wear' LIMIT 1) AS t), 'Co-ord Sets', 'girls-coord-sets', 6);
+
+-- Subcategories for Unisex Kids (shown under both Girls Wear and Boys Wear)
+INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALUES
+((SELECT `id` FROM (SELECT `id` FROM `categories` WHERE `slug` = 'unisex-wear' LIMIT 1) AS t), 'Sweatshirt & Jogger Sets', 'unisex-sweatshirt-sets', 1);
 
 -- Subcategories for Boys Wear
 INSERT IGNORE INTO `categories` (`parent_id`, `name`, `slug`, `sort_order`) VALUES

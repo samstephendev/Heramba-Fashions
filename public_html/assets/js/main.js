@@ -357,27 +357,68 @@
     }
 
     // Size Chip Selection
+    const stockLabel = document.getElementById('stock-availability-label');
+    const stockLabelDefault = stockLabel ? stockLabel.textContent.trim() : '';
+
+    function selectSizeChip(chip) {
+        document.querySelectorAll('.size-chip-btn').forEach(c => c.classList.remove('is-selected'));
+        const variantIdInput = document.getElementById('selected-variant-id');
+        if (!chip) {
+            if (variantIdInput) variantIdInput.value = '';
+            if (stockLabel) {
+                stockLabel.textContent = 'Out of stock in this colour';
+                stockLabel.style.color = 'var(--color-danger)';
+            }
+            return;
+        }
+        chip.classList.add('is-selected');
+        if (variantIdInput) variantIdInput.value = chip.getAttribute('data-variant-id');
+        if (stockLabel) {
+            const left = parseInt(chip.getAttribute('data-stock-qty') || '0', 10);
+            stockLabel.textContent = (left > 0 && left <= 3) ? `Only ${left} left in this size` : stockLabelDefault;
+            stockLabel.style.color = (left > 0 && left <= 3) ? 'var(--color-maroon)' : '';
+        }
+    }
+
     document.querySelectorAll('.size-chip-btn').forEach(chip => {
         chip.addEventListener('click', () => {
             if (chip.disabled) return;
-            document.querySelectorAll('.size-chip-btn').forEach(c => c.classList.remove('is-selected'));
-            chip.classList.add('is-selected');
-
-            const variantIdInput = document.getElementById('selected-variant-id');
-            if (variantIdInput) {
-                variantIdInput.value = chip.getAttribute('data-variant-id');
-            }
+            selectSizeChip(chip);
         });
     });
 
-    // Colour Swatch Selection
+    // Colour Swatch Selection: show that colour's sizes and switch to its photo
     document.querySelectorAll('.color-swatch-btn').forEach(swatch => {
         swatch.addEventListener('click', () => {
-            document.querySelectorAll('.color-swatch-btn').forEach(s => s.classList.remove('is-selected'));
+            document.querySelectorAll('.color-swatch-btn').forEach(s => {
+                s.classList.remove('is-selected');
+                s.setAttribute('aria-pressed', 'false');
+            });
             swatch.classList.add('is-selected');
+            swatch.setAttribute('aria-pressed', 'true');
             const colorName = swatch.getAttribute('data-color-name');
             const colorLabel = document.getElementById('selected-color-label');
             if (colorLabel) colorLabel.textContent = colorName;
+
+            // Keep the same size if this colour has it in stock
+            const current = document.querySelector('.size-chip-btn.is-selected');
+            const currentSize = current ? current.textContent.trim() : '';
+            let keep = null;
+            let firstInStock = null;
+            document.querySelectorAll('.size-chip-btn').forEach(chip => {
+                const chipColor = chip.getAttribute('data-color') || '';
+                const show = chipColor === '' || chipColor === colorName;
+                chip.hidden = !show;
+                if (show && !chip.disabled) {
+                    if (!firstInStock) firstInStock = chip;
+                    if (chip.textContent.trim() === currentSize) keep = chip;
+                }
+            });
+            selectSizeChip(keep || firstInStock);
+
+            const thumb = Array.from(document.querySelectorAll('.product-thumb'))
+                .find(t => t.getAttribute('data-color') === colorName);
+            if (thumb) thumb.click();
         });
     });
 
