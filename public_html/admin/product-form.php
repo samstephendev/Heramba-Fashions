@@ -262,7 +262,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        header('Location: ' . url('/admin/product-form.php?id=' . $targetId));
+        // Editing a product: once the details are saved, go back to the product list.
+        // A new product stays on its form so its sizes and photos can be added next,
+        // and so does any save where a photo failed to upload, so the admin can retry.
+        if ($productId > 0 && empty($uploadErrors)) {
+            header('Location: ' . url('/admin/products.php'));
+        } else {
+            header('Location: ' . url('/admin/product-form.php?id=' . $targetId));
+        }
         exit;
     }
 }
